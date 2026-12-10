@@ -1,0 +1,160 @@
+<p align="center">
+  <img src="docs/icon.png" width="128" height="128" alt="Tokenkiln icon">
+</p>
+
+<h1 align="center">Tokenkiln</h1>
+
+<p align="center">
+  A small, native-feeling macOS app that shows what your AI coding agents spend.<br>
+  Claude Code, Codex, OpenCode and the other agents <a href="https://github.com/junhoyeo/tokscale">Tokscale</a> supports, in one window, without opening a terminal.
+</p>
+
+<p align="center">
+  <a href="https://github.com/MitsuriKan255/tokenkiln/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/MitsuriKan255/tokenkiln?color=c4502f"></a>
+  <img alt="macOS 11+" src="https://img.shields.io/badge/macOS-11%2B-1e1916?logo=apple">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-f2e9da?labelColor=1e1916"></a>
+  <a href="https://github.com/MitsuriKan255/tokenkiln/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/MitsuriKan255/tokenkiln/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://ko-fi.com/mitsurikan255"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Ko--fi-support%20me-e8572a?logo=ko-fi&logoColor=white"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-dark.png" width="860" alt="Tokenkiln in dark mode, showing 30 days of spend by agent, model and hour">
+</p>
+
+> The screenshots use made-up demo data.
+
+## Why
+
+Agents like Claude Code and Codex keep detailed logs on your Mac, and
+[Tokscale](https://github.com/junhoyeo/tokscale) turns them into token and cost numbers. Tokscale lives in
+the terminal. Tokenkiln puts the answers you check every day in a window you can leave open:
+how much did I spend today, this week, this month, on which agent and which model, and when.
+
+## Features
+
+- **Spend per period**: today, the last 7 or 30 days, this month or all time, compared with the period before.
+  Today is compared with yesterday *up to the same hour*, so half a day is never compared with a full one.
+- **By agent and by model**: see how the bill splits between Claude Code, Codex, OpenCode and each model they used.
+- **Spend by day or by hour**: stacked bars per agent, with the daily average and a tooltip for every bar.
+- **When you spend**: a weekday × hour map with your peak hour, busiest day and the 8-hour window where most of the money goes.
+- **Tokens, messages, active time and cost per message** for the selected period.
+- **Settings**: start-up period, automatic refresh, appearance (system, light or dark), currency with your own exchange rate,
+  cents on or off, and the first day of the week.
+- **Built-in updater**: checks GitHub Releases, verifies the signature of the download and restarts into the new version.
+- **Light on your Mac**: no animation loops; at rest it uses ~0% CPU and about 65 MB of memory.
+
+<p align="center">
+  <img src="docs/screenshot-light.png" width="420" alt="Tokenkiln in light mode">
+  <img src="docs/settings.png" width="420" alt="The settings panel">
+</p>
+
+## Install
+
+1. Download `Tokenkiln_<version>_aarch64.dmg` from the [latest release](https://github.com/MitsuriKan255/tokenkiln/releases/latest).
+2. Open it and drag **Tokenkiln** to **Applications**.
+3. The app is not notarized by Apple yet, so the first launch is blocked. Open **System Settings → Privacy & Security**
+   and click **Open Anyway** next to the Tokenkiln message. If you prefer the terminal:
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Tokenkiln.app
+   ```
+
+After that, updates install from inside the app (**Settings → Updates**).
+
+### Requirements
+
+- macOS 11 Big Sur or later on Apple Silicon. An Intel build is not available yet.
+- [Node.js](https://nodejs.org) 18 or later, because Tokenkiln runs Tokscale with `npx`.
+  Tokenkiln finds Node from Homebrew, `/usr/local` and nvm.
+- At least one agent that Tokscale can read, such as Claude Code, Codex or OpenCode.
+
+## How it works
+
+```
+Tokenkiln (Tauri window)
+   └─ Rust command load_usage
+        ├─ npx tokscale@latest graph --offline        → cost and tokens per day, per agent and model
+        └─ npx tokscale@latest hourly --json --offline → cost per hour
+```
+
+Both reads run in parallel. Only aggregated numbers reach the interface: no file paths, project names or chat text.
+The last reading is kept on your Mac so the window opens instantly, then refreshes in the background.
+
+Costs are **estimates at API list prices** from Tokscale. If you use a subscription plan, they show what the same
+usage would cost through the API, not what you pay.
+
+### Privacy and network use
+
+Tokenkiln has no telemetry and no account. It only uses the network for:
+
+- `npx`, which downloads the Tokscale package from npm when needed;
+- the update check, which reads `latest.json` from this repository's GitHub Releases (you can turn it off in Settings).
+
+## Build from source
+
+You need [Rust](https://rustup.rs) (stable), the Tauri CLI 2 and Node.js.
+
+```bash
+cargo install tauri-cli --version "^2"
+git clone https://github.com/MitsuriKan255/tokenkiln.git
+cd tokenkiln/src-tauri
+cargo tauri dev      # run with live reload
+cargo tauri build    # build Tokenkiln.app and the .dmg
+cargo test           # run the tests
+```
+
+`cargo tauri build` also creates updater artifacts, which need a signing key. To build without one, turn them off for
+that build:
+
+```bash
+cargo tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
+
+To work on the interface without building the app, serve the repository root and open the page in a browser.
+It loads made-up demo data from `dev/demo.js`:
+
+```bash
+python3 -m http.server 8000
+# then open http://localhost:8000/ui/index.html
+```
+
+## Project layout
+
+```
+ui/index.html          the whole interface: HTML, CSS and JavaScript, no build step
+src-tauri/src/main.rs  runs Tokscale, shapes the data, update and link commands
+src-tauri/tauri.conf.json  window, bundle and updater settings
+dev/demo.js            synthetic data for the browser preview
+scripts/release.sh     builds, signs and publishes a release
+docs/                  icon and screenshots for this README
+```
+
+## Releasing
+
+Releases are built locally and signed with the updater key (kept outside the repository, by default in
+`~/.tauri/tokenkiln.key`):
+
+1. Bump `version` in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
+2. Add a section for it to [CHANGELOG.md](CHANGELOG.md).
+3. Run `scripts/release.sh`. It builds the app, signs the update, writes `latest.json` and publishes the GitHub release.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Problems with the numbers themselves (a missing agent, a wrong model price) usually belong to
+[Tokscale](https://github.com/junhoyeo/tokscale/issues).
+
+## Support
+
+If Tokenkiln is useful to you, you can support its development on [Ko-fi](https://ko-fi.com/mitsurikan255). Thank you!
+
+## Credits
+
+- [Tokscale](https://github.com/junhoyeo/tokscale) by junhoyeo does the hard part: reading agent logs and pricing them.
+- Built with [Tauri](https://tauri.app).
+
+Tokenkiln is an independent project. It is not affiliated with Anthropic, OpenAI, OpenCode or Tokscale.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).

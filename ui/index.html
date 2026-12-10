@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tokenkiln</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --side-w:236px;
+  --bg:#1c1c1e; --card:#242427; --line:rgba(255,255,255,.07); --grid:rgba(255,255,255,.07);
+  --text:#f5f5f7; --text-2:#a1a1a6; --text-3:#6e6e73;
+  --hover:rgba(255,255,255,.06); --sel:rgba(255,255,255,.11); --side-fb:#2a2a2d;
+  --up:#ff8f6b; --down:#3ecf8e; --warn:#ffb340; --bad:#ff5f57;
+  --peach-a:#ffb86b; --peach-b:#d9714f;
+  --shadow:0 0 0 rgba(0,0,0,0);
+  --tip:#2f2f33; --sheet:#262629; --field:#1c1c1e;
+  --kiln:#c4502f; --fire:#e8572a; --cream:#f2e9da; --ink:#1e1916;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme=dark]){
+    --bg:#f3f3f5; --card:#fff; --line:rgba(0,0,0,.07); --grid:rgba(0,0,0,.07);
+    --text:#1d1d1f; --text-2:#6e6e73; --text-3:#a1a1a6;
+    --hover:rgba(0,0,0,.05); --sel:rgba(0,0,0,.075); --side-fb:#e6e6e9;
+    --up:#e5603e; --down:#1fa86a; --warn:#d98a00; --bad:#e5483f;
+    --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.03);
+    --tip:#fff; --sheet:#fbfbfc; --field:#fff;
+  }
+}
+:root[data-theme=light]{color-scheme:light;
+    --bg:#f3f3f5; --card:#fff; --line:rgba(0,0,0,.07); --grid:rgba(0,0,0,.07);
+    --text:#1d1d1f; --text-2:#6e6e73; --text-3:#a1a1a6;
+    --hover:rgba(0,0,0,.05); --sel:rgba(0,0,0,.075); --side-fb:#e6e6e9;
+    --up:#e5603e; --down:#1fa86a; --warn:#d98a00; --bad:#e5483f;
+    --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.03);
+    --tip:#fff; --sheet:#fbfbfc; --field:#fff;
+}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;color:var(--text);
+  -webkit-font-smoothing:antialiased;background:var(--side-fb);overflow:hidden;-webkit-user-select:none;user-select:none;cursor:default}
+html.tauri body{background:transparent}
+::-webkit-scrollbar{display:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:default}
+.num{font-variant-numeric:tabular-nums}
+.rd{font-family:ui-rounded,-apple-system,sans-serif}
+
+.app{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);height:100vh}
+
+/* sidebar */
+.side{display:flex;flex-direction:column;padding:0 12px 16px;min-height:0}
+.side .drag{height:58px;flex:none}
+.brand{display:flex;align-items:center;gap:9px;padding:0 10px 14px;font-weight:650;font-size:14px;letter-spacing:-.01em}
+.brand svg{width:22px;height:22px;flex:none}
+.sec{font-size:11px;font-weight:600;color:var(--text-3);padding:14px 10px 6px}
+.pbtn{display:flex;align-items:center;justify-content:space-between;width:100%;padding:7px 10px;border-radius:8px;transition:background .15s}
+.pbtn:hover{background:var(--hover)}
+.pbtn.on{background:var(--sel);font-weight:600}
+.pbtn .v{color:var(--text-2);font-size:12px;font-weight:400}
+.ag{padding:7px 10px}
+.ag .r{display:flex;align-items:center;gap:8px}
+.ag .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag .v{color:var(--text-2);font-size:12px}
+.ag .bar{height:3px;border-radius:2px;background:var(--grid);margin:6px 0 0 16px;overflow:hidden}
+.ag .bar i{display:block;height:100%;border-radius:2px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.side .foot{margin-top:auto;padding:0 10px;font-size:11px;color:var(--text-3);line-height:1.5}
+
+/* main */
+.main{background:var(--bg);display:grid;grid-template-rows:68px minmax(0,1fr);min-width:0;min-height:0;position:relative;
+  border-left:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 28px 0}
+.top h1{font-size:21px;font-weight:700;letter-spacing:-.015em}
+.top .sub{font-size:12px;color:var(--text-2);margin-top:1px}
+.top .right{display:flex;align-items:center;gap:10px}
+#updated{font-size:12px;color:var(--text-3)}
+.ibtn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--text-2);transition:background .15s,color .15s}
+.ibtn:hover{background:var(--hover);color:var(--text)}
+.ibtn svg{width:16px;height:16px}
+.spin svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.content{overflow:auto;padding:6px 28px 24px;display:grid;gap:14px;grid-template-rows:auto minmax(190px,1fr) 232px;min-height:0}
+.row{display:grid;gap:14px;min-height:0}
+.hero-row{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);min-height:auto}
+.bottom-row{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);min-width:0;min-height:0}
+.intro .card,.intro .tile{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 0}
+.card-h h2{font-size:13px;font-weight:600}
+.muted{color:var(--text-3);font-size:12px}
+
+/* hero */
+.hero{padding:16px 22px 16px}
+.label{font-size:12px;color:var(--text-2)}
+.big{font-size:44px;font-weight:650;letter-spacing:-.025em;line-height:1.05;margin:4px 0 8px}
+.big .c{color:var(--text-3);font-size:.62em;letter-spacing:-.01em}
+.meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);flex-wrap:wrap}
+.chip{font-weight:600;font-size:12px;padding:2px 7px;border-radius:6px}
+.chip.up{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
+.chip.down{color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent)}
+.chip:empty{display:none}
+.facts{display:flex;gap:22px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.facts div{font-size:11px;color:var(--text-3)}
+.facts b{display:block;font-size:14px;font-weight:600;color:var(--text);margin-top:1px}
+
+.lbtn{font-size:12px;color:var(--text-2);padding:3px 8px;border-radius:6px;transition:background .15s,color .15s}
+.lbtn:hover{background:var(--hover);color:var(--text)}
+.lbtn.pri{background:var(--text);color:var(--bg);font-weight:600}
+.lbtn.pri:hover{opacity:.88;background:var(--text);color:var(--bg)}
+
+/* rhythm */
+.rhythm{padding:16px 20px 14px;display:flex;flex-direction:column;justify-content:space-between}
+.rhythm .head{display:flex;justify-content:space-between;align-items:baseline}
+.rhythm .head h2{font-size:13px;font-weight:600}
+.hm{display:grid;grid-template-columns:14px repeat(24,minmax(0,1fr));grid-auto-rows:11px;gap:3px;margin-top:10px}
+.hm b{font-size:9.5px;font-weight:500;color:var(--text-3);line-height:11px}
+.hm i{border-radius:3px;background:var(--grid);transition:transform .12s,box-shadow .12s}
+.hm i:hover{transform:scale(1.35);box-shadow:0 0 0 1.5px var(--text)}
+.hm .x{grid-column:span 6;font-style:normal;font-size:9.5px;color:var(--text-3);background:none;border-radius:0;line-height:11px}
+.hm .x:hover{transform:none;box-shadow:none}
+.rfacts{display:flex;gap:22px;margin-top:10px}
+.rfacts div{font-size:11px;color:var(--text-3)}
+.rfacts b{display:block;font-size:13px;font-weight:600;color:var(--text);margin-top:1px}
+/* chart */
+.chart-card{display:flex;flex-direction:column}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-2)}
+.legend span{display:flex;align-items:center;gap:6px}
+.chart{flex:1;min-height:0;position:relative;margin:6px 14px 10px 6px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.chart text{font-size:10.5px;fill:var(--text-3);font-family:-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+.chart .gl{stroke:var(--grid);stroke-width:1}
+.chart .avg{stroke:var(--text-3);stroke-dasharray:3 4;stroke-width:1}
+.chart .avgt{fill:var(--text-2)}
+.chart .col{transition:opacity .15s}
+.chart.hovering .col:not(.on){opacity:.35}
+.chart.anim .col{transform-box:fill-box;transform-origin:50% 100%;animation:grow .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*9ms)}
+@keyframes grow{from{transform:scaleY(0)}}
+.chart .none{fill:var(--text-3);font-size:13px}
+
+/* models */
+.models{display:flex;flex-direction:column}
+.mlist{list-style:none;overflow:auto;padding:8px 8px 10px;flex:1;min-height:0}
+.mlist li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 10px;border-radius:9px;transition:background .15s}
+.mlist li:hover{background:var(--hover)}
+.mlist .nm{display:flex;align-items:center;gap:8px;font-weight:550;min-width:0}
+.mlist .nm em{font-style:normal;font-weight:400;color:var(--text-3);font-size:12px;white-space:nowrap}
+.mlist .cv{text-align:right;font-weight:600}
+.mlist .sh{grid-column:1/3;display:flex;align-items:center;gap:10px}
+.mlist .sh .bar{flex:1;height:4px;border-radius:2px;background:var(--grid);overflow:hidden}
+.mlist .sh .bar i{display:block;height:100%;border-radius:2px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.mlist .sh span{font-size:11px;color:var(--text-3);width:44px;text-align:right}
+.mlist .emptyrow{color:var(--text-3);padding:20px 10px;display:block}
+
+/* stats */
+.stats{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:14px;min-height:0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:15px 17px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.tile .k{font-size:12px;color:var(--text-2)}
+.tile .v{font-size:25px;font-weight:650;letter-spacing:-.015em;white-space:nowrap}
+.tile .s{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* tooltip, toast, states */
+.tip{position:fixed;z-index:9;pointer-events:none;background:var(--tip);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:150px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;transform:translateY(3px);transition:opacity .12s,transform .12s;font-size:12px}
+.tip.show{opacity:1;transform:none}
+.tip h4{font-size:11px;font-weight:500;color:var(--text-2);margin-bottom:3px}
+.tip .t{font-size:16px;font-weight:650;margin-bottom:5px}
+.tip .r{display:flex;align-items:center;gap:7px;color:var(--text-2);margin-top:2px}
+.tip .r b{margin-left:auto;padding-left:14px;font-weight:550;color:var(--text)}
+.toast{position:absolute;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;pointer-events:none;max-width:70%;
+  background:var(--tip);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);
+  transition:opacity .25s,transform .25s;color:var(--text)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.state{display:grid;place-items:center;text-align:center;height:100%;padding:40px;grid-row:1/-1}
+.state .in{max-width:380px}
+.state h3{font-size:16px;font-weight:650;margin:16px 0 6px}
+.state p{color:var(--text-2);font-size:13px}
+.state .lbtn{margin-top:16px}
+.loader{width:34px;height:34px;border-radius:50%;border:3px solid var(--grid);border-top-color:var(--text-2);animation:spin .9s linear infinite;margin:0 auto}
+/* settings */
+.veil{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.32);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.veil.show{opacity:1;pointer-events:auto}
+.sheet{width:min(560px,calc(100vw - 80px));max-height:calc(100vh - 80px);display:flex;flex-direction:column;background:var(--sheet);border:1px solid var(--line);
+  border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.35);transform:translateY(10px) scale(.98);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.veil.show .sheet{transform:none}
+.sheet>header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px}
+.sheet>header h2{font-size:15px;font-weight:650}
+.sheet .scroll{overflow:auto;padding:0 18px 18px}
+.grp{margin-top:12px}
+.grp>h3{font-size:11px;font-weight:600;color:var(--text-3);padding:0 4px 6px}
+.rows{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.rowx{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 14px;min-height:46px}
+.rowx+.rowx{border-top:1px solid var(--line)}
+.rowx .lbl{min-width:0}
+.rowx .lbl small{display:block;font-size:11.5px;color:var(--text-3);margin-top:1px}
+.rowx .ctl{display:flex;align-items:center;gap:8px;flex:none}
+select,.inp{font:inherit;font-size:12.5px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:7px;height:28px;padding:0 8px;outline:0}
+select:focus,.inp:focus{border-color:var(--text-3)}
+.inp{width:78px;text-align:right}
+.seg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{padding:3px 10px;border-radius:6px;font-size:12px;color:var(--text-2)}
+.seg button.on{background:var(--sel);color:var(--text);font-weight:600}
+.sw{width:38px;height:22px;border-radius:11px;background:var(--grid);position:relative;transition:background .2s;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.sw.on{background:var(--down)}
+.sw.on::after{transform:translateX(16px)}
+.prog{height:4px;border-radius:2px;background:var(--grid);overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:0;background:var(--fire);transition:width .2s}
+.about{display:flex;align-items:center;gap:14px;padding:14px}
+.about svg{width:44px;height:44px;flex:none}
+.about b{font-size:14px}
+.about p{font-size:12px;color:var(--text-3);margin-top:2px}
+.links{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 14px}
+.links .lbtn{border:1px solid var(--line)}
+.kofi{background:var(--fire)!important;color:#fff!important;border-color:transparent!important;font-weight:600}
+.pill{font-size:12px;font-weight:600;color:#fff;background:var(--fire);padding:4px 10px;border-radius:999px;display:none}
+.pill.show{display:inline-block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="intro">
+<div class="app">
+  <aside class="side">
+    <div class="drag" data-tauri-drag-region></div>
+    <div class="brand" data-tauri-drag-region>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#c4502f"/><path d="M16 84.2V47.8a34 34 0 0 1 68 0v36.4z" fill="#f2e9da"/><path d="M31.8 84.2V58.7a18.2 18.2 0 0 1 36.4 0v25.5z" fill="#1e1916"/><rect x="36.6" y="75.5" width="26.8" height="4.9" rx="2.4" fill="#e8572a"/><rect x="39.7" y="68" width="20.6" height="4.9" rx="2.4" fill="#e8572a"/><rect x="42.7" y="60.4" width="14.6" height="4.9" rx="2.4" fill="#e8572a"/></svg>
+      Tokenkiln
+    </div>
+    <div class="sec">Period</div>
+    <nav id="periods"></nav>
+    <div class="sec">Agents</div>
+    <div id="agents"></div>
+    <div class="foot" id="foot">Estimates at API list prices</div>
+  </aside>
+
+  <main class="main">
+    <header class="top" data-tauri-drag-region>
+      <div data-tauri-drag-region><h1 id="pTitle" data-tauri-drag-region>Tokenkiln</h1><div class="sub" id="pRange" data-tauri-drag-region>&nbsp;</div></div>
+      <div class="right">
+        <button class="pill" id="updPill" data-act="settings">Update available</button>
+        <span id="updated"></span>
+        <button class="ibtn" id="refresh" title="Refresh (⌘R)" aria-label="Refresh">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 2.5v3h-3"/></svg>
+        </button>
+        <button class="ibtn" id="gear" data-act="settings" title="Settings (⌘,)" aria-label="Settings">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 5h4.2M10.3 5h3.2M2.5 11h1.7M7.8 11h5.7"/><circle cx="8.5" cy="5" r="1.8"/><circle cx="6" cy="11" r="1.8"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+    <div class="toast" id="toast"></div>
+  </main>
+</div>
+<div class="tip" id="tip"></div>
+<div class="veil" id="veil"><div class="sheet" role="dialog" aria-label="Settings"><header><h2>Settings</h2><button class="lbtn" data-act="close">Done</button></header><div class="scroll" id="setBody"></div></div></div>
+
+<script>
+'use strict';
+const TAURI = window.__TAURI__;
+if (TAURI) document.documentElement.classList.add('tauri');
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- formatting ---------- */
+const F2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const F0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+/* settings live in localStorage; Tokscale prices are in US dollars, other currencies use the rate you set */
+const CURRENCIES = { USD: ['$', 1], EUR: ['€', .95], GBP: ['£', .79], JPY: ['¥', 152] };
+const DEFAULTS = { open: 'last', refreshMin: 15, focusRefresh: true, theme: 'system', currency: 'USD', rate: 1, cents: true, weekStart: 'mon', autoUpdate: true };
+const SET = Object.assign({}, DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem('tk.settings') || '{}'); } catch (_) { return {}; } })());
+const saveSet = () => localStorage.setItem('tk.settings', JSON.stringify(SET));
+const sym = () => CURRENCIES[SET.currency]?.[0] || '$';
+const conv = x => x * (SET.currency === 'USD' ? 1 : +SET.rate || 1);
+const noDec = () => SET.currency === 'JPY';
+const usd = (x, dp) => {
+  x = conv(x);
+  if (x > 0 && x < .01) return '<' + sym() + '0.01';
+  dp = noDec() ? 0 : dp ?? (x >= 1000 || (!SET.cents && x >= 10) ? 0 : 2);
+  return sym() + (dp ? new Intl.NumberFormat('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }) : F0).format(x);
+};
+const tok = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n));
+const dur = ms => { const m = Math.round(ms / 60000); if (m < 60) return m + ' min'; const h = Math.floor(m / 60); return h >= 100 ? F0.format(h) + ' h' : `${h} h ${m % 60} min`; };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const add = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const dl = s => { const d = parse(s); return MON[d.getMonth()] + ' ' + d.getDate(); };
+const todayS = () => ymd(new Date());
+
+const AGENT = { claude: ['Claude Code', '#e8825f'], codex: ['Codex', '#5b9bff'], opencode: ['OpenCode', '#3ecf8e'], gemini: ['Gemini CLI', '#e5b84b'], cursor: ['Cursor', '#b4b4ba'], amp: ['Amp', '#d77de0'] };
+const EXTRA = ['#e5b84b', '#d77de0', '#5fd0d6', '#b4b4ba'];
+const extraCol = {};
+const agentName = c => AGENT[c]?.[0] || c.charAt(0).toUpperCase() + c.slice(1);
+const agentCol = c => AGENT[c]?.[1] || (extraCol[c] ??= EXTRA[Object.keys(extraCol).length % EXTRA.length]);
+function modelName(id) {
+  const parts = id.replace(/^claude-/, '').replace(/-\d{8}$/, '').split('-'), out = [];
+  for (const p of parts) {
+    if (/^\d+$/.test(p) && out.length && /\d$/.test(out[out.length - 1])) out[out.length - 1] += '.' + p;
+    else out.push(p);
+  }
+  return out.map(w => w === 'gpt' ? 'GPT' : w.charAt(0).toUpperCase() + w.slice(1)).join(' ').replace(/^GPT (\d)/, 'GPT-$1');
+}
+
+/* ---------- state ---------- */
+const PERIODS = [
+  { id: 'today', name: 'Today', key: '1' },
+  { id: '7d', name: 'Last 7 days', key: '2', cmp: 'vs previous 7 days' },
+  { id: '30d', name: 'Last 30 days', key: '3', cmp: 'vs previous 30 days' },
+  { id: 'month', name: 'This month', key: '4', cmp: 'vs same days last month' },
+  { id: 'all', name: 'All time', key: '5' },
+];
+let D = null, byDate = new Map(), period = SET.open === 'last' ? localStorage.getItem('tk.period') || '30d' : SET.open, loading = false, shown = 0;
+if (!PERIODS.some(p => p.id === period)) period = '30d';
+
+function bounds(id) {
+  const T = todayS();
+  if (id === 'today') return { a: T, b: T, pa: add(T, -1), pb: add(T, -1) };
+  if (id === '7d') return { a: add(T, -6), b: T, pa: add(T, -13), pb: add(T, -7) };
+  if (id === '30d') return { a: add(T, -29), b: T, pa: add(T, -59), pb: add(T, -30) };
+  const t = parse(T);
+  if (id === 'month') {
+    const prevLen = new Date(t.getFullYear(), t.getMonth(), 0).getDate();
+    return { a: ymd(new Date(t.getFullYear(), t.getMonth(), 1, 12)), b: T,
+      pa: ymd(new Date(t.getFullYear(), t.getMonth() - 1, 1, 12)), pb: ymd(new Date(t.getFullYear(), t.getMonth() - 1, Math.min(t.getDate(), prevLen), 12)) };
+  }
+  const first = D?.days[0]?.date || T;
+  return { a: first < T ? first : T, b: T };
+}
+function dates(a, b) { const out = []; for (let s = a; s <= b; s = add(s, 1)) out.push(s); return out; }
+function summarize(a, b) {
+  const r = { cost: 0, tokens: 0, messages: 0, activeMs: 0, activeDays: 0, peak: null, models: {}, agents: {}, days: dates(a, b) };
+  for (const s of r.days) {
+    const d = byDate.get(s); if (!d) continue;
+    r.cost += d.cost; r.tokens += d.tokens; r.messages += d.messages; r.activeMs += d.activeMs;
+    if (d.cost > 0 || d.messages > 0) r.activeDays++;
+    if (!r.peak || d.cost > r.peak.cost) r.peak = d;
+    for (const [k, v] of Object.entries(d.byModel || {})) {
+      r.models[k] = (r.models[k] || 0) + v;
+      const c = k.slice(0, k.indexOf(':'));
+      r.agents[c] = (r.agents[c] || 0) + v;
+    }
+  }
+  return r;
+}
+const hoursOf = s => (D?.hours || []).filter(h => h.t.startsWith(s));
+function todayCompare() {
+  // yesterday up to the same hour, so a half-finished day is not compared with a full one
+  const T = todayS(), Y = add(T, -1), hh = new Date().getHours(), hs = hoursOf(Y);
+  if (!hs.length) return byDate.get(Y)?.cost || 0;
+  return hs.filter(h => +h.t.slice(11, 13) <= hh).reduce((s, h) => s + h.cost, 0);
+}
+
+/* ---------- render ---------- */
+function render(anim) {
+  if (!D) return;
+  const P = PERIODS.find(p => p.id === period), B = bounds(period), cur = summarize(B.a, B.b);
+  const ta = parse(B.a), tb = parse(B.b);
+  $('pTitle').textContent = P.name;
+  $('pRange').textContent = period === 'today' ? `${WD[tb.getDay()]}, ${dl(B.b)}`
+    : `${dl(B.a)}${ta.getFullYear() !== tb.getFullYear() ? ', ' + ta.getFullYear() : ''} – ${dl(B.b)}, ${tb.getFullYear()}`;
+
+  $('periods').innerHTML = PERIODS.map(p => {
+    const b = bounds(p.id), c = summarize(b.a, b.b).cost;
+    return `<button class="pbtn${p.id === period ? ' on' : ''}" data-p="${p.id}" title="⌘${p.key}"><span>${p.name}</span><span class="v num">${usd(c)}</span></button>`;
+  }).join('');
+
+  const agents = Object.entries(cur.agents).sort((a, b) => b[1] - a[1]);
+  $('agents').innerHTML = agents.length ? agents.map(([c, v]) => `<div class="ag"><div class="r"><span class="dot" style="background:${agentCol(c)}"></span><span class="n">${esc(agentName(c))}</span><span class="v num">${usd(v)}</span></div>
+    <div class="bar"><i style="width:${cur.cost ? v / cur.cost * 100 : 0}%;background:${agentCol(c)}"></i></div></div>`).join('')
+    : `<div class="ag"><span class="muted">No activity in this period</span></div>`;
+  $('foot').innerHTML = `Estimates at API list prices<br>Tokscale ${esc(D.version || '')}`;
+
+  if (!$('heroBig')) buildLayout();
+  renderHero(P, cur, B, anim);
+  renderRhythm(B);
+  renderModels(cur);
+  renderStats(cur);
+  drawChart(cur, B, anim);
+  updatedText();
+}
+
+function buildLayout() {
+  $('content').innerHTML = `
+  <section class="row hero-row">
+    <div class="card hero" style="--d:0ms">
+      <div class="label" id="heroLabel">Spent</div>
+      <div class="big rd num" id="heroBig">$0<span class="c">.00</span></div>
+      <div class="meta"><span class="chip" id="delta"></span><span id="cmp"></span></div>
+      <div class="facts" id="facts"></div>
+    </div>
+    <div class="card rhythm" id="rhythm" style="--d:60ms"></div>
+  </section>
+  <section class="card chart-card" style="--d:120ms">
+    <div class="card-h"><h2 id="chTitle">Spend by day</h2><div class="legend" id="legend"></div></div>
+    <div class="chart" id="chart"></div>
+  </section>
+  <section class="row bottom-row">
+    <div class="card models" style="--d:180ms"><div class="card-h"><h2>Models</h2><span class="muted" id="mCount"></span></div><ol class="mlist" id="models"></ol></div>
+    <div class="stats" id="stats"></div>
+  </section>`;
+  new ResizeObserver(() => { if (D && lastCur) drawChart(lastCur, lastB, false); }).observe($('chart'));
+  setTimeout(() => document.body.classList.remove('intro'), 1200);
+}
+
+function setBig(v, anim) {
+  const el = $('heroBig'), from = shown, t0 = performance.now(), ms = 520;
+  const put = x => {
+    if (noDec() || !SET.cents) { el.textContent = sym() + F0.format(conv(x)); return; }
+    const s = F2.format(conv(x)), i = s.lastIndexOf('.'); el.innerHTML = sym() + s.slice(0, i) + `<span class="c">${s.slice(i)}</span>`;
+  };
+  shown = v;
+  if (!anim || reduced) return put(v);
+  const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); put(from + (v - from) * e); if (k < 1 && shown === v) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+function renderHero(P, cur, B, anim) {
+  $('heroLabel').textContent = period === 'today' ? 'Spent today' : period === 'all' ? 'Spent in total' : 'Spent in this period';
+  setBig(cur.cost, anim);
+  let prev = null, cmp = P.cmp;
+  if (period === 'today') { prev = todayCompare(); cmp = 'vs yesterday at this time'; }
+  else if (B.pa) prev = summarize(B.pa, B.pb).cost;
+  const chip = $('delta');
+  chip.className = 'chip'; chip.textContent = '';
+  if (prev === null) $('cmp').textContent = `since ${dl(B.a)}, ${parse(B.a).getFullYear()}`;
+  else if (prev < .005) $('cmp').textContent = cur.cost > 0 ? 'nothing spent in the period before' : 'no spend yet';
+  else {
+    const pct = (cur.cost - prev) / prev * 100;
+    chip.classList.add(pct >= 0 ? 'up' : 'down');
+    chip.textContent = (pct >= 0 ? '↑ ' : '↓ ') + (Math.abs(pct) >= 10 ? Math.round(Math.abs(pct)) : Math.abs(pct).toFixed(1)) + '%';
+    const first = D.days[0]?.date, partial = B.pa && first && B.pa < first;
+    $('cmp').textContent = `${cmp} (${usd(prev)}${partial ? `, records start ${dl(first)}` : ''})`;
+  }
+  let facts;
+  if (period === 'today') {
+    const hs = hoursOf(todayS()).filter(h => h.cost > 0), top = hs.reduce((m, h) => !m || h.cost > m.cost ? h : m, null);
+    facts = [['Messages', F0.format(cur.messages)], ['Busiest hour', top ? `${top.t.slice(11, 13)}:00 · ${usd(top.cost)}` : '—'], ['Active', dur(cur.activeMs)]];
+  } else {
+    facts = [['Daily average', usd(cur.cost / Math.max(1, cur.days.length))], ['Most expensive day', cur.peak && cur.peak.cost > 0 ? `${usd(cur.peak.cost)} · ${dl(cur.peak.date)}` : '—'], ['Active days', `${cur.activeDays} of ${cur.days.length}`]];
+  }
+  $('facts').innerHTML = facts.map(([k, v]) => `<div>${k}<b class="num">${esc(v)}</b></div>`).join('');
+}
+
+const WD3 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+let rgrid = null;
+function renderRhythm(B) {
+  // weekday x hour of day; "today" alone is too thin, so it shows the last 7 days
+  const a = period === 'today' ? add(B.b, -6) : B.a, b = B.b;
+  const g = Array.from({ length: 7 }, () => new Array(24).fill(0)), wdSum = new Array(7).fill(0);
+  let tot = 0, peak = null;
+  for (const h of D.hours || []) {
+    const d = h.t.slice(0, 10); if (d < a || d > b || !(h.cost > 0)) continue;
+    const w = (parse(d).getDay() + 6) % 7, hr = +h.t.slice(11, 13);
+    g[w][hr] += h.cost; wdSum[w] += h.cost; tot += h.cost;
+  }
+  let max = 0;
+  g.forEach((row, w) => row.forEach((v, hr) => { if (v > max) { max = v; peak = [w, hr]; } }));
+  rgrid = g;
+  // the 8 hours in a row that carry the most spend
+  let best = [0, 0];
+  for (let s0 = 0; s0 < 24; s0++) { let sum = 0; for (let k = 0; k < 8; k++) sum += g.reduce((t, row) => t + row[(s0 + k) % 24], 0); if (sum > best[1]) best = [s0, sum]; }
+  const bw = wdSum.indexOf(Math.max(...wdSum));
+  let cells = '';
+  const order = SET.weekStart === 'sun' ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6];
+  order.forEach(w => { const row = g[w];
+    cells += `<b>${'MTWTFSS'[w]}</b>`;
+    row.forEach((v, hr) => {
+      const al = v > 0 ? .16 + .84 * Math.sqrt(v / max) : 0;
+      cells += `<i data-w="${w}" data-h="${hr}"${al ? ` style="background:rgba(232,87,42,${al.toFixed(3)})"` : ''}></i>`;
+    });
+  });
+  cells += `<b></b>` + [0, 6, 12, 18].map(h => `<em class="x">${pad(h)}:00</em>`).join('');
+  $('rhythm').innerHTML = `<div class="head"><h2>When you spend</h2><span class="muted">${period === 'today' ? 'last 7 days' : 'by weekday and hour'}</span></div>
+    <div class="hm">${cells}</div>
+    <div class="rfacts">
+      <div>Peak hour<b class="num">${peak ? `${WD3[peak[0]]} ${pad(peak[1])}:00` : '—'}</b></div>
+      <div>Busiest day<b>${tot ? WD[(bw + 1) % 7] : '—'}</b></div>
+      <div>Main window<b class="num">${tot ? `${pad(best[0])}–${pad((best[0] + 8) % 24)}h · ${Math.round(best[1] / tot * 100)}%` : '—'}</b></div>
+    </div>`;
+}
+
+function renderModels(cur) {
+  const rows = Object.entries(cur.models).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  $('mCount').textContent = rows.length ? `${rows.length} used` : '';
+  $('models').innerHTML = rows.length ? rows.map(([k, v]) => {
+    const i = k.indexOf(':'), c = k.slice(0, i), m = k.slice(i + 1), col = agentCol(c), sh = cur.cost ? v / cur.cost * 100 : 0;
+    return `<li><span class="nm"><span class="dot" style="background:${col}"></span>${esc(modelName(m))} <em>${esc(agentName(c))}</em></span><span class="cv num">${usd(v)}</span>
+      <span class="sh"><span class="bar"><i style="width:${Math.max(sh, .6)}%;background:${col}"></i></span><span class="num">${sh >= 10 ? Math.round(sh) : sh.toFixed(1)}%</span></span></li>`;
+  }).join('') : `<span class="emptyrow">No model was used in this period.</span>`;
+}
+
+function renderStats(cur) {
+  const n = Math.max(1, period === 'today' ? 1 : cur.days.length), cpm = cur.messages ? cur.cost / cur.messages : 0;
+  const tiles = [
+    ['Tokens', tok(cur.tokens), period === 'today' ? 'input, output and cache' : `${tok(cur.tokens / n)} a day`],
+    ['Messages', F0.format(cur.messages), period === 'today' ? 'sent to the agents' : `${F0.format(cur.messages / n)} a day`],
+    ['Active time', dur(cur.activeMs), cur.activeDays && period !== 'today' ? `${dur(cur.activeMs / cur.activeDays)} per active day` : 'agents at work'],
+    ['Cost per message', cur.messages ? usd(cpm, cpm < 1 ? 3 : 2) : '—', cur.tokens ? `${usd(cur.cost / cur.tokens * 1e6)} per million tokens` : '—'],
+  ];
+  $('stats').innerHTML = tiles.map(([k, v, s], i) => `<div class="tile" style="--d:${220 + i * 40}ms"><div class="k">${k}</div><div class="v rd num">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
+}
+
+/* ---------- chart ---------- */
+let lastCur = null, lastB = null, cols = [];
+function niceStep(max) {
+  const raw = max / 3, mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+  return [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || mag * 10;
+}
+const roundTop = (x, y, w, h, r) => { r = Math.min(r, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+
+function drawChart(cur, B, anim) {
+  lastCur = cur; lastB = B;
+  const el = $('chart'), W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const today = period === 'today';
+  if (today) {
+    const hs = new Map(hoursOf(B.b).map(h => [+h.t.slice(11, 13), h]));
+    cols = Array.from({ length: 24 }, (_, i) => {
+      const h = hs.get(i), c = h?.clients?.length === 1 ? h.clients[0] : null;
+      return { label: pad(i) + ':00', tip: `${pad(i)}:00 – ${pad((i + 1) % 24)}:00`, total: h?.cost || 0, msgs: h?.msgs || 0, segs: h && h.cost ? [[c || '_mixed', h.cost]] : [], clients: h?.clients || [] };
+    });
+  } else {
+    cols = cur.days.map(s => {
+      const d = byDate.get(s), ag = {};
+      for (const [k, v] of Object.entries(d?.byModel || {})) { const c = k.slice(0, k.indexOf(':')); ag[c] = (ag[c] || 0) + v; }
+      return { label: dl(s), tip: `${WD[parse(s).getDay()]}, ${dl(s)}`, total: d?.cost || 0, msgs: d?.messages || 0, segs: Object.entries(ag).filter(([, v]) => v > 0) };
+    });
+  }
+  const order = Object.keys(cur.agents).sort((a, b) => cur.agents[b] - cur.agents[a]);
+  cols.forEach(c => c.segs.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])));
+  $('chTitle').textContent = today ? 'Spend by hour' : 'Spend by day';
+  $('legend').innerHTML = order.map(c => `<span><i class="dot" style="background:${agentCol(c)}"></i>${esc(agentName(c))}</span>`).join('')
+    + (today && cols.some(c => c.segs[0]?.[0] === '_mixed') ? `<span><i class="dot" style="background:var(--text-2)"></i>Several</span>` : '');
+
+  const max = Math.max(...cols.map(c => c.total), 0);
+  const L = 46, R = today ? 6 : 62, T = 10, Bm = 22, iw = W - L - R, ih = H - T - Bm;
+  const step = niceStep(max || 1), top = Math.max(step, Math.ceil(max / step - 1e-9) * step);
+  const y = v => T + ih - v / top * ih, n = cols.length, slot = iw / n, bw = Math.max(2, Math.min(28, slot * .62));
+  let svg = '';
+  for (let k = 0; k * step <= top + 1e-9; k++) { const v = k * step; svg += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 3.5}" text-anchor="end">${usd(v, step >= 1 ? 0 : 2)}</text>`; }
+  const every = today ? 6 : Math.max(1, Math.ceil(n / 7));
+  cols.forEach((c, i) => { if (i % every === 0) svg += `<text x="${L + i * slot + slot / 2}" y="${H - 5}" text-anchor="middle">${c.label}</text>`; });
+  cols.forEach((c, i) => {
+    const x = L + i * slot + (slot - bw) / 2;
+    let acc = 0, g = '';
+    c.segs.forEach(([a, v], j) => {
+      const y0 = y(acc), h = Math.max(.75, y0 - y(acc + v));
+      const fill = a === '_mixed' ? 'var(--text-2)' : agentCol(a);
+      g += j === c.segs.length - 1 ? `<path d="${roundTop(x, y0 - h, bw, h, Math.min(4, bw / 3))}" fill="${fill}" style="--i:${i}"/>` : `<rect x="${x}" y="${y0 - h}" width="${bw}" height="${h}" fill="${fill}" style="--i:${i}"/>`;
+      acc += v;
+    });
+    svg += `<g class="col" data-i="${i}" style="--i:${i}">${g}</g>`;
+  });
+  if (!today && max > 0) {
+    const avg = cur.cost / n, ya = y(avg);
+    svg += `<line class="avg" x1="${L}" x2="${W - R + 4}" y1="${ya}" y2="${ya}"/><text x="${W - R + 10}" y="${ya - 3}">average</text><text class="avgt" x="${W - R + 10}" y="${ya + 10}">${usd(avg)}</text>`;
+  }
+  if (max === 0) svg += `<text class="none" x="${L + iw / 2}" y="${T + ih / 2}" text-anchor="middle">${today ? 'Nothing spent yet today' : 'Nothing spent in this period'}</text>`;
+  el.classList.toggle('anim', !!anim && !reduced);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg>`;
+  el.dataset.l = L; el.dataset.slot = slot;
+}
+
+function hoverChart(e) {
+  const el = $('chart'), r = el.getBoundingClientRect(), i = Math.floor((e.clientX - r.left - +el.dataset.l) / +el.dataset.slot);
+  const c = cols[i];
+  el.querySelectorAll('.col.on').forEach(g => g.classList.remove('on'));
+  if (!c) return leaveChart();
+  el.classList.add('hovering');
+  el.querySelector(`.col[data-i="${i}"]`)?.classList.add('on');
+  const rows = period === 'today'
+    ? c.clients.map(a => `<div class="r"><span class="dot" style="background:${agentCol(a)}"></span>${esc(agentName(a))}</div>`).join('') + `<div class="r">Messages<b class="num">${F0.format(c.msgs)}</b></div>`
+    : c.segs.slice().reverse().map(([a, v]) => `<div class="r"><span class="dot" style="background:${agentCol(a)}"></span>${esc(agentName(a))}<b class="num">${usd(v)}</b></div>`).join('') + (c.msgs ? `<div class="r">Messages<b class="num">${F0.format(c.msgs)}</b></div>` : '');
+  const tip = $('tip');
+  tip.innerHTML = `<h4>${esc(c.tip)}</h4><div class="t rd num">${usd(c.total, 2)}</div>${rows}`;
+  tip.classList.add('show');
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = e.clientX + 14, yy = e.clientY - th - 12;
+  if (x + tw > innerWidth - 8) x = e.clientX - tw - 14;
+  if (yy < 8) yy = e.clientY + 16;
+  tip.style.left = x + 'px'; tip.style.top = yy + 'px';
+}
+function leaveChart() {
+  const el = $('chart'); if (!el) return;
+  el.classList.remove('hovering'); el.querySelectorAll('.col.on').forEach(g => g.classList.remove('on'));
+  $('tip').classList.remove('show');
+}
+
+/* ---------- data ---------- */
+function setData(data) {
+  data.days = (data.days || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  if (typeof data.generated !== 'number') data.generated = Date.parse(data.generated) || Date.now();
+  D = data; byDate = new Map(D.days.map(d => [d.date, d]));
+  try { localStorage.setItem('tk.data', JSON.stringify({ generated: D.generated, version: D.version, range: D.range, days: D.days, hours: D.hours })); } catch (_) {}
+  render(true);
+}
+function devData() {
+  return new Promise((res, rej) => {
+    const done = () => res(JSON.parse(JSON.stringify(window.TOKDATA)));
+    if (window.TOKDATA) return done();
+    const s = document.createElement('script'); s.src = '../dev/demo.js';
+    s.onload = done; s.onerror = () => rej('Demo data not found. Serve the repository root and open /ui/index.html.');
+    document.head.appendChild(s);
+  });
+}
+async function refresh() {
+  if (loading) return;
+  loading = true; $('refresh').classList.add('spin'); updatedText();
+  try { setData(TAURI ? await TAURI.core.invoke('load_usage') : await devData()); }
+  catch (e) { const m = String(e?.message || e); if (D) toast(m); else showState('error', m); }
+  finally { loading = false; $('refresh').classList.remove('spin'); updatedText(); }
+}
+function showState(kind, msg) {
+  $('content').innerHTML = kind === 'loading'
+    ? `<div class="state"><div class="in"><div class="loader"></div><h3>Reading your usage…</h3><p>Tokscale is scanning the local logs of Claude Code, Codex and OpenCode. The first run can take up to a minute.</p></div></div>`
+    : `<div class="state"><div class="in"><h3>Could not read your usage</h3><p>${esc(msg)}</p><button class="lbtn pri" data-act="retry">Try again</button></div></div>`;
+}
+function updatedText() {
+  const u = $('updated');
+  if (loading) { u.textContent = 'Updating…'; return; }
+  if (!D) { u.textContent = ''; return; }
+  const m = Math.round((Date.now() - D.generated) / 60000);
+  u.textContent = m < 1 ? 'Updated just now' : m < 60 ? `Updated ${m} min ago` : m < 1440 ? `Updated ${Math.round(m / 60)} h ago` : `Updated ${dl(ymd(new Date(D.generated)))}`;
+}
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 6000); }
+
+/* ---------- events ---------- */
+function setPeriod(id) {
+  if (id === period || !D) return;
+  period = id; localStorage.setItem('tk.period', id); leaveChart(); render(true);
+}
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-p]'); if (p) return setPeriod(p.dataset.p);
+  const a = e.target.closest('[data-act]')?.dataset.act;
+  if (a === 'retry') { showState('loading'); refresh(); }
+  if (a === 'settings') openSettings();
+  if (a === 'close' || e.target.id === 'veil') closeSettings();
+  if (a) settingsAction(a, e.target.closest('[data-act]'));
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('veil').classList.contains('show')) { closeSettings(); return; }
+  if (e.metaKey && e.key === ',') { e.preventDefault(); openSettings(); return; }
+  if (e.metaKey && e.key === 'r') { e.preventDefault(); refresh(); return; }
+  const p = e.metaKey && PERIODS.find(p => p.key === e.key); if (p) { e.preventDefault(); setPeriod(p.id); }
+});
+document.addEventListener('mousemove', e => {
+  if (e.target.closest?.('#chart')) return hoverChart(e);
+  const c = e.target.closest?.('.hm i');
+  if (c && rgrid) {
+    const w = +c.dataset.w, h = +c.dataset.h, v = rgrid[w][h], tip = $('tip');
+    tip.innerHTML = `<h4>${WD[(w + 1) % 7]}s · ${pad(h)}:00 – ${pad((h + 1) % 24)}:00</h4><div class="t rd num">${usd(v, 2)}</div><div class="r">in this period</div>`;
+    tip.classList.add('show');
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = e.clientX + 14, y = e.clientY - th - 12;
+    if (x + tw > innerWidth - 8) x = e.clientX - tw - 14;
+    if (y < 8) y = e.clientY + 16;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    return;
+  }
+  if ($('tip').classList.contains('show')) leaveChart();
+});
+$('refresh').addEventListener('click', refresh);
+// fresh numbers when you come back to the window after a while
+addEventListener('focus', () => { if (SET.focusRefresh && D && Date.now() - D.generated > 10 * 60000) refresh(); });
+setInterval(() => { updatedText(); if (SET.refreshMin && !document.hidden && D && Date.now() - D.generated > SET.refreshMin * 60000) refresh(); }, 30000);
+let dayNow = todayS();
+setInterval(() => { if (todayS() !== dayNow) { dayNow = todayS(); if (D) render(false); } }, 60000);
+
+/* ---------- settings ---------- */
+let VERSION = '0.0.0', upd = { state: 'idle', msg: '' };
+function applyTheme() {
+  if (SET.theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = SET.theme;
+  try { TAURI?.window.getCurrentWindow().setTheme(SET.theme === 'system' ? null : SET.theme); } catch (_) {}
+}
+const sw = (key, on) => `<button class="sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-act="toggle" data-k="${key}"></button>`;
+const seg = (key, opts) => `<div class="seg">${opts.map(([v, t]) => `<button class="${SET[key] === v ? 'on' : ''}" data-act="seg" data-k="${key}" data-v="${v}">${t}</button>`).join('')}</div>`;
+const sel = (key, opts) => `<select data-k="${key}">${opts.map(([v, t]) => `<option value="${v}"${String(SET[key]) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+const row = (label, help, ctl) => `<div class="rowx"><div class="lbl">${label}${help ? `<small>${help}</small>` : ''}</div><div class="ctl">${ctl}</div></div>`;
+function updRow() {
+  const s = upd.state;
+  const btn = s === 'available' ? `<button class="lbtn pri" data-act="install">Install and restart</button>`
+    : s === 'checking' || s === 'installing' ? `<button class="lbtn" disabled>${s === 'checking' ? 'Checking…' : 'Installing…'}</button>`
+    : `<button class="lbtn" data-act="check"${TAURI ? '' : ' disabled'}>Check now</button>`;
+  return `<div class="rowx"><div class="lbl">Version ${esc(VERSION)}<small id="updMsg">${esc(upd.msg || 'Updates come from the GitHub releases of this project.')}</small>${s === 'installing' ? '<div class="prog"><i id="updBar"></i></div>' : ''}</div><div class="ctl">${btn}</div></div>`;
+}
+function renderSettings() {
+  const cur = SET.currency;
+  $('setBody').innerHTML = `
+  <div class="grp"><h3>General</h3><div class="rows">
+    ${row('Open on', 'The period shown when the app starts.', sel('open', [['last', 'Last used'], ...PERIODS.map(p => [p.id, p.name])]))}
+    ${row('Refresh automatically', 'Reads Tokscale again in the background while the window is visible.', sel('refreshMin', [[0, 'Never'], [5, 'Every 5 min'], [15, 'Every 15 min'], [30, 'Every 30 min'], [60, 'Every hour']]))}
+    ${row('Refresh when you come back', 'If the numbers are older than 10 minutes.', sw('focusRefresh', SET.focusRefresh))}
+  </div></div>
+  <div class="grp"><h3>Display</h3><div class="rows">
+    ${row('Appearance', '', seg('theme', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]))}
+    ${row('Currency', cur === 'USD' ? 'Tokscale estimates are in US dollars.' : 'Converted from US dollars with your own rate.', sel('currency', Object.keys(CURRENCIES).map(k => [k, `${k} ${CURRENCIES[k][0]}`])) + (cur === 'USD' ? '' : `<input class="inp num" data-k="rate" inputmode="decimal" value="${SET.rate}" title="1 USD in ${cur}">`))}
+    ${row('Show cents', '', sw('cents', SET.cents))}
+    ${row('Week starts on', 'Order of the days in “When you spend”.', seg('weekStart', [['mon', 'Monday'], ['sun', 'Sunday']]))}
+  </div></div>
+  <div class="grp"><h3>Updates</h3><div class="rows">
+    ${updRow()}
+    ${row('Check for updates on launch', '', sw('autoUpdate', SET.autoUpdate))}
+  </div></div>
+  <div class="grp"><h3>Data</h3><div class="rows">
+    ${row('Saved reading', 'Tokenkiln keeps the last reading on this Mac so it opens instantly. Nothing leaves your computer.', `<button class="lbtn" data-act="clear">Clear</button>`)}
+  </div></div>
+  <div class="grp"><h3>About</h3><div class="rows">
+    <div class="about">${document.querySelector('.brand svg').outerHTML}<div><b>Tokenkiln ${esc(VERSION)}</b><p>Open source under the Apache-2.0 license. Usage data comes from Tokscale${D?.version ? ' ' + esc(D.version) : ''}.</p></div></div>
+    <div class="links"><button class="lbtn kofi" data-act="link" data-url="https://ko-fi.com/mitsurikan255">Support on Ko-fi</button><button class="lbtn" data-act="link" data-url="https://github.com/MitsuriKan255/tokenkiln">GitHub</button><button class="lbtn" data-act="link" data-url="https://github.com/junhoyeo/tokscale">Tokscale</button></div>
+  </div></div>`;
+}
+function openSettings() { renderSettings(); $('veil').classList.add('show'); leaveChart(); }
+function closeSettings() { $('veil').classList.remove('show'); }
+function changed() { saveSet(); applyTheme(); if (D) render(false); renderSettings(); }
+async function settingsAction(a, el) {
+  if (a === 'toggle') { SET[el.dataset.k] = !SET[el.dataset.k]; changed(); }
+  if (a === 'seg') { SET[el.dataset.k] = el.dataset.v; changed(); }
+  if (a === 'clear') { localStorage.removeItem('tk.data'); toast('Saved reading cleared. It will be saved again on the next refresh.'); }
+  if (a === 'link') { if (TAURI) TAURI.core.invoke('open_link', { url: el.dataset.url }).catch(e => toast(String(e))); else open(el.dataset.url, '_blank'); }
+  if (a === 'check') checkUpdate(true);
+  if (a === 'install') installUpdate();
+}
+$('setBody').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  if (k === 'rate') { const v = parseFloat(e.target.value.replace(',', '.')); if (v > 0) SET.rate = v; }
+  else if (k === 'refreshMin') SET.refreshMin = +e.target.value;
+  else if (k === 'currency') { SET.currency = e.target.value; SET.rate = CURRENCIES[SET.currency][1]; }
+  else SET[k] = e.target.value;
+  changed();
+});
+async function checkUpdate(manual) {
+  if (!TAURI) return;
+  upd = { state: 'checking', msg: 'Looking for a new version…' }; if ($('veil').classList.contains('show')) renderSettings();
+  try {
+    const r = await TAURI.core.invoke('check_update');
+    upd = r.available ? { state: 'available', msg: `Version ${r.version} is ready to install.`, version: r.version } : { state: 'idle', msg: 'You have the latest version.' };
+  } catch (e) { upd = { state: 'idle', msg: manual ? 'Could not check for updates: ' + String(e) : '' }; }
+  $('updPill').classList.toggle('show', upd.state === 'available');
+  if (upd.state === 'available') $('updPill').textContent = `Update to ${upd.version}`;
+  if ($('veil').classList.contains('show')) renderSettings();
+}
+async function installUpdate() {
+  upd = { state: 'installing', msg: 'Downloading…' }; renderSettings();
+  const off = await TAURI.event.listen('update-progress', ({ payload: p }) => {
+    const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+    if ($('updBar')) $('updBar').style.width = pct + '%';
+    if ($('updMsg')) $('updMsg').textContent = p.total ? `Downloading… ${pct}%` : 'Downloading…';
+  });
+  try { await TAURI.core.invoke('install_update'); }
+  catch (e) { off(); upd = { state: 'available', msg: 'The update failed: ' + String(e), version: upd.version }; renderSettings(); }
+}
+
+/* ---------- start ---------- */
+applyTheme();
+if (TAURI) TAURI.app.getVersion().then(v => { VERSION = v; }).catch(() => {});
+if (TAURI && SET.autoUpdate) setTimeout(() => checkUpdate(false), 4000);
+try { const c = JSON.parse(localStorage.getItem('tk.data') || 'null'); if (c?.days?.length) setData(c); } catch (_) {}
+if (!D) showState('loading');
+refresh();
+</script>
+</body>
+</html>

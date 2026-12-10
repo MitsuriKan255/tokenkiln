@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Tokscale issues (missing agents, wrong prices)
+    url: https://github.com/junhoyeo/tokscale/issues
+    about: Usage numbers and model prices come from Tokscale. Report data problems there.

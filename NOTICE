@@ -1,0 +1,8 @@
+Tokenkiln
+Copyright 2026 MitsuriKan255
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Tokenkiln runs Tokscale (https://github.com/junhoyeo/tokscale, MIT License)
+to read local usage logs. Tokscale is not bundled with Tokenkiln; it is
+fetched from npm by npx when the app reads your usage.

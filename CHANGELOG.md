@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to Tokenkiln are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org).
+
+## [1.0.1] - 2026-12-10
+
+First public release.
+
+### Added
+
+- Spend for today, the last 7 and 30 days, this month and all time, compared with the period before.
+- Breakdown by agent and by model, stacked daily and hourly charts with tooltips.
+- "When you spend" map by weekday and hour, with peak hour, busiest day and main 8-hour window.
+- Tokens, messages, active time and cost per message for each period.
+- Settings: start-up period, automatic refresh, refresh on focus, appearance, currency and exchange rate,
+  cents, first day of the week, update checks and clearing the saved reading.
+- In-app updater that downloads signed releases from GitHub.
+- Native macOS window with translucent sidebar, light and dark mode.
+
+[1.0.1]: https://github.com/MitsuriKan255/tokenkiln/releases/tag/v1.0.1
