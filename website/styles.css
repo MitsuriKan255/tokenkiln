@@ -9,24 +9,24 @@
 
 :root {
   /* Each colour is light-dark(day, night). Neutral greys, one terracotta accent from the logo. */
-  --bg: light-dark(#ffffff, #0b0c0e);
-  --bg-2: light-dark(#f6f6f7, #131417);
-  --bg-3: light-dark(#eeeff1, #1b1d21);
+  --bg: light-dark(#ffffff, #16171a);
+  --bg-2: light-dark(#f6f6f7, #1e1f23);
+  --bg-3: light-dark(#eeeff1, #27292e);
   --ink: light-dark(#0f1115, #f2f3f5);
   --ink-2: light-dark(#3d424a, #c9ccd2);
-  --muted: light-dark(#5c626c, #9aa0aa);
-  --line: light-dark(#e6e7ea, #24262b);
-  --line-2: light-dark(#d3d5da, #34373d);
-  --accent: light-dark(#b3452a, #e8572a);
-  --accent-hover: light-dark(#9c3a22, #f06a3f);
-  --on-accent: light-dark(#ffffff, #120c0a);
+  --muted: light-dark(#5c626c, #a1a7b1);
+  --line: light-dark(#e6e7ea, #2c2e34);
+  --line-2: light-dark(#d3d5da, #3d4047);
+  --accent: light-dark(#b3452a, #c4502f);
+  --accent-hover: light-dark(#9c3a22, #b3452a);
+  --on-accent: #ffffff;
   --link: light-dark(#a8401f, #f0875f);
   --up: light-dark(#a8401f, #f0875f);
   --down: light-dark(#2f6b4a, #6cc492);
   --claude: #d9663f;
   --codex: #4f7fd9;
   --open: #3fa274;
-  --shadow: light-dark(rgba(15, 17, 21, 0.14), rgba(0, 0, 0, 0.55));
+  --shadow: light-dark(rgba(15, 17, 21, 0.14), rgba(0, 0, 0, 0.45));
   --wrap: 1180px;
   --gut: clamp(20px, 5vw, 48px);
   --sec: clamp(80px, 11vw, 136px);
@@ -96,20 +96,14 @@ kbd { font: inherit; font-weight: 650; }
 .hero h1 { font-size: clamp(42px, 6.2vw, 76px); line-height: 1.02; font-weight: 780; letter-spacing: -0.035em; max-width: 16ch; margin: 0 auto; text-wrap: balance; }
 .pitch { margin: 24px auto 0; max-width: 40em; font-size: clamp(17px, 1.5vw, 19px); color: var(--ink-2); text-wrap: pretty; }
 .pitch a { color: var(--ink); }
-.dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 36px; }
-.dl .btn { text-align: left; min-width: 196px; }
-/* The visitor's own platform goes first and filled; site.js sets the class. */
-html:not(.os-win):not(.os-linux) .dl .mac,
-html.os-win .dl .win,
-html.os-linux .dl .lin { order: -1; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-html:not(.os-win):not(.os-linux) .dl .mac small,
-html.os-win .dl .win small,
-html.os-linux .dl .lin small { color: inherit; opacity: .86; }
-html:not(.os-win):not(.os-linux) .dl .mac:hover,
-html.os-win .dl .win:hover,
-html.os-linux .dl .lin:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-.meta { margin-top: 18px; font-size: 14px; color: var(--muted); }
-.meta a { color: var(--ink-2); }
+.dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 36px 0 16px; }
+.dl .btn { min-height: 48px; padding: 0 24px; font-size: 16px; }
+.meta { margin-top: 2px; font-size: 14px; color: var(--muted); text-wrap: balance; }
+/* One button for the visitor's platform (Mac when unknown); "Other platforms" covers the rest. */
+.dl .win, .dl .lin, .meta.win, .meta.lin { display: none; }
+html.os-win .dl .win, html.os-linux .dl .lin { display: inline-flex; }
+html.os-win .meta.win, html.os-linux .meta.lin { display: block; }
+html.os-win .dl .mac, html.os-linux .dl .mac, html.os-win .meta.mac, html.os-linux .meta.mac { display: none; }
 
 .shot { margin: clamp(48px, 6vw, 72px) auto 0; max-width: 1150px; }
 .shot .stage { padding: clamp(8px, 1.2vw, 14px); border-radius: 24px; background: var(--bg-2); border: 1px solid var(--line); }
@@ -147,7 +141,7 @@ html.os-linux .dl .lin:hover { background: var(--accent-hover); border-color: va
 .chart svg { display: block; width: 100%; height: auto; }
 .chart .gl { stroke: var(--line-2); stroke-width: 1; }
 .chart .ax { fill: var(--muted); font: 500 11px "Archivo", sans-serif; }
-.chart .bar { fill: light-dark(#a3a8b1, #4a4f58); }
+.chart .bar { fill: light-dark(#a3a8b1, #565b65); }
 .chart .bar.hi { fill: var(--accent); }
 .chart .bar:hover { fill: var(--ink); }
 .chart .avg { stroke: var(--ink); stroke-width: 1.25; stroke-dasharray: 4 4; }
@@ -260,7 +254,6 @@ html.os-linux .dl .lin:hover { background: var(--accent-hover); border-color: va
   .feats, .flow { grid-template-columns: minmax(0, 1fr); }
   .flow li::after { display: none; }
   .dl { flex-direction: column; align-items: stretch; }
-  .dl .btn { min-width: 0; }
   .kv { gap: 10px; }
   .kv dd { font-size: 17px; }
   .none nav { margin-left: 0; }

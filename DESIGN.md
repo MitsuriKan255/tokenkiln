@@ -3,11 +3,11 @@ name: Tokenkiln website
 description: The bill for your AI coding agents, shown straight; a clean product page with the real app at its centre.
 colors:
   accent: "#b3452a"
-  accent-night: "#e8572a"
+  accent-night: "#c4502f"
   accent-hover: "#9c3a22"
-  accent-hover-night: "#f06a3f"
+  accent-hover-night: "#b3452a"
   on-accent: "#ffffff"
-  on-accent-night: "#120c0a"
+  on-accent-night: "#ffffff"
   link: "#a8401f"
   link-night: "#f0875f"
   up: "#a8401f"
@@ -18,23 +18,23 @@ colors:
   agent-codex: "#4f7fd9"
   agent-open: "#3fa274"
   bg: "#ffffff"
-  bg-night: "#0b0c0e"
+  bg-night: "#16171a"
   bg-2: "#f6f6f7"
-  bg-2-night: "#131417"
+  bg-2-night: "#1e1f23"
   bg-3: "#eeeff1"
-  bg-3-night: "#1b1d21"
+  bg-3-night: "#27292e"
   ink: "#0f1115"
   ink-night: "#f2f3f5"
   ink-2: "#3d424a"
   ink-2-night: "#c9ccd2"
   muted: "#5c626c"
-  muted-night: "#9aa0aa"
+  muted-night: "#a1a7b1"
   line: "#e6e7ea"
-  line-night: "#24262b"
+  line-night: "#2c2e34"
   line-2: "#d3d5da"
-  line-2-night: "#34373d"
+  line-2-night: "#3d4047"
   chart-bar: "#a3a8b1"
-  chart-bar-night: "#4a4f58"
+  chart-bar-night: "#565b65"
   logo-kiln: "#c4502f"
   logo-fire: "#e8572a"
   logo-cream: "#f2e9da"
@@ -154,14 +154,14 @@ components:
 
 **Creative North Star: "The Straight Answer"**
 
-The site plays the category standard for a small developer app straight, at the craft bar of Raycast and Linear: a white (or near-black) full-width page, a centred heavy headline, the visitor's own download button filled in terracotta, and the real app as the hero image on a soft rounded stage. Nothing is dressed up as a metaphor. The product is a bill, so the page shows the bill: real screenshots with an invented demo dataset, one table of figures, one bar chart, and plain facts about privacy and unsigned builds.
+The site plays the category standard for a small developer app straight, at the craft bar of Raycast and Linear: a white (or charcoal) full-width page, a centred heavy headline, the visitor's own download button filled in terracotta, and the real app as the hero image on a soft rounded stage. Nothing is dressed up as a metaphor. The product is a bill, so the page shows the bill: real screenshots with an invented demo dataset, one table of figures, one bar chart, and plain facts about privacy and unsigned builds.
 
 Density is calm and generous. Sections are separated by large vertical rhythm rather than rules or bands; 1px neutral lines appear only where they divide items (table rows, feature and note lists, header, footer). Panels are tonal (one step off the ground) with a 1px line, rounded 14–24px; only screenshots carry a soft shadow. One accent, kiln terracotta, carries action and emphasis; everything else is neutral grey with a faint cool cast.
 
 The site follows the system light or dark setting, with a header switch that overrides it. Both themes are first-class and are defined together through `light-dark()` pairs.
 
 **Key Characteristics:**
-- Neutral white / near-black grounds, never cream or brown.
+- Neutral white / charcoal grounds, never cream or brown.
 - One terracotta accent for filled actions, links, the highlighted chart bar and "up" changes.
 - Archivo variable at normal width; heavy (760–780) display with tight negative tracking; tabular numbers everywhere.
 - The real app screenshot is the hero image, on a rounded `bg-2` stage.
@@ -173,7 +173,7 @@ The site follows the system light or dark setting, with a header switch that ove
 A neutral, slightly cool grey system with a single terracotta voice drawn from the logo, defined as light/dark pairs (`*-night` keys are the dark half of each `light-dark()` pair on `:root`).
 
 ### Primary
-- **Kiln Terracotta** (`accent` / `accent-night`): the filled download button for the visitor's platform, the Ko-fi tip button, the 404 return button, focus rings, text selection, and the one highlighted bar (the most expensive day) in the chart. Deepened in light mode so white text on it passes contrast; brighter fire orange in dark mode with near-black text (`on-accent-night`).
+- **Kiln Terracotta** (`accent` / `accent-night`): the filled download button for the visitor's platform, the Ko-fi tip button, the 404 return button, focus rings, text selection, and the one highlighted bar (the most expensive day) in the chart. Deepened in light mode so white text on it passes contrast; brighter fire orange in dark mode with charcoal text (`on-accent-night`).
 - **Kiln Ember** (`accent-hover`): hover state of every filled button.
 - **Kiln Link** (`link` / `link-night`): inline links inside prose, notes, the tip panel and privacy links, and the link hover colour site-wide.
 
@@ -253,10 +253,10 @@ Soft, nested radii that grow with the container: 7–10px on small controls (cop
 ## Components
 
 ### Buttons
-- **Shape:** gently rounded (12px), at least 52px tall, 1px border.
-- **Default:** page ground, `line-2` border, ink label at 16px/620, with an optional second line (13px/450, muted) carrying the requirement ("macOS 11+ · any Mac"). Labels stack vertically and sit left-aligned in the download row.
-- **Primary:** terracotta fill and border, `on-accent` text, sub-line at 86% opacity.
-- **Platform-first fill:** in the hero download row no button is primary in the markup. `site.js` adds `os-win` or `os-linux` to `<html>`; CSS then moves that platform's button first (`order: -1`) and fills it as primary. Mac is the default when neither class is set, which is also the no-JavaScript state.
+- **Shape:** gently rounded (12px), 48px tall in the hero and at least 52px elsewhere, 1px border.
+- **Default:** page ground, `line-2` border, ink label at 16px/620, one line only. In the hero it is "Other platforms", which jumps to the download section.
+- **Primary:** terracotta fill and border, white `on-accent` label in both themes.
+- **Hero download:** one primary button for the visitor's platform plus "Other platforms". Requirements never go inside a button: they sit below in muted 14px lines (version, OS, architecture; then "Free and open source · Needs Node.js 18 or later"). `site.js` adds `os-win` or `os-linux` to `<html>`, and CSS shows only that platform's button and line. Mac is the default when neither class is set, which is also the no-JavaScript state.
 - **Hover / Active:** default turns `bg-2` with a `muted` border; primary turns `accent-hover`. Active nudges down 1px. Transitions are 150ms ease-out on background, border and transform.
 
 ### Navigation
@@ -295,7 +295,7 @@ A centred heavy h1, one paragraph, one primary button home, inside the same head
 - **Do** use tabular numbers and Archivo weights for hierarchy; mono only for file names, checksums and commands.
 
 ### Don't:
-- **Don't** use cream, brown or warm-tinted grounds; the page is neutral white or near-black.
+- **Don't** use cream, brown or warm-tinted grounds; the page is neutral white or charcoal.
 - **Don't** use terracotta as a section background, heading colour or decorative band.
 - **Don't** put shadows on panels, buttons or the chart; shadows belong to screenshots.
 - **Don't** add a second typeface, or uppercase eyebrow labels or kickers above headings.

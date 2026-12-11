@@ -24,7 +24,7 @@
       "accent-night": {
         "role": "primary",
         "displayName": "Kiln Fire",
-        "canonical": "#e8572a",
+        "canonical": "#c4502f",
         "tonalRamp": [
           "oklch(15.0% 0.106 37.0)",
           "oklch(26.4% 0.130 37.0)",
@@ -58,7 +58,7 @@
       "accent-hover-night": {
         "role": "primary",
         "displayName": "Kiln Ember (night)",
-        "canonical": "#f06a3f",
+        "canonical": "#b3452a",
         "tonalRamp": [
           "oklch(15.0% 0.099 38.0)",
           "oklch(26.4% 0.121 38.0)",
@@ -92,7 +92,7 @@
       "on-accent-night": {
         "role": "neutral",
         "displayName": "On Accent (night)",
-        "canonical": "#120c0a",
+        "canonical": "#ffffff",
         "tonalRamp": [
           "oklch(15.0% 0.006 39.2)",
           "oklch(26.4% 0.008 39.2)",
@@ -279,7 +279,7 @@
       "bg-night": {
         "role": "neutral",
         "displayName": "Night",
-        "canonical": "#0b0c0e",
+        "canonical": "#16171a",
         "tonalRamp": [
           "oklch(15.0% 0.003 264.4)",
           "oklch(26.4% 0.003 264.4)",
@@ -313,7 +313,7 @@
       "bg-2-night": {
         "role": "neutral",
         "displayName": "Step (night)",
-        "canonical": "#131417",
+        "canonical": "#1e1f23",
         "tonalRamp": [
           "oklch(15.0% 0.004 271.1)",
           "oklch(26.4% 0.004 271.1)",
@@ -347,7 +347,7 @@
       "bg-3-night": {
         "role": "neutral",
         "displayName": "Step Two (night)",
-        "canonical": "#1b1d21",
+        "canonical": "#27292e",
         "tonalRamp": [
           "oklch(15.0% 0.005 264.4)",
           "oklch(26.4% 0.006 264.4)",
@@ -449,7 +449,7 @@
       "muted-night": {
         "role": "neutral",
         "displayName": "Muted (night)",
-        "canonical": "#9aa0aa",
+        "canonical": "#a1a7b1",
         "tonalRamp": [
           "oklch(15.0% 0.009 260.7)",
           "oklch(26.4% 0.011 260.7)",
@@ -483,7 +483,7 @@
       "line-night": {
         "role": "neutral",
         "displayName": "Line (night)",
-        "canonical": "#24262b",
+        "canonical": "#2c2e34",
         "tonalRamp": [
           "oklch(15.0% 0.005 268.3)",
           "oklch(26.4% 0.007 268.3)",
@@ -517,7 +517,7 @@
       "line-2-night": {
         "role": "neutral",
         "displayName": "Line Two (night)",
-        "canonical": "#34373d",
+        "canonical": "#3d4047",
         "tonalRamp": [
           "oklch(15.0% 0.006 264.4)",
           "oklch(26.4% 0.008 264.4)",
@@ -551,7 +551,7 @@
       "chart-bar-night": {
         "role": "neutral",
         "displayName": "Chart Bar (night)",
-        "canonical": "#4a4f58",
+        "canonical": "#565b65",
         "tonalRamp": [
           "oklch(15.0% 0.009 262.3)",
           "oklch(26.4% 0.011 262.3)",
@@ -746,7 +746,7 @@
       "kind": "button",
       "refersTo": "button-primary",
       "description": "The one filled action per group: the visitor's platform download (set by html.os-win / os-linux, Mac by default) or the Ko-fi tip.",
-      "html": "<a class=\"ds-btn-primary\" href=\"#\">Download for Mac<small>macOS 11+ · any Mac</small></a>",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Download for Mac</a>",
       "css": ".ds-btn-primary{display:inline-flex;flex-direction:column;justify-content:center;gap:1px;min-height:52px;padding:8px 20px;border-radius:12px;border:1px solid var(--accent,#b3452a);background:var(--accent,#b3452a);color:var(--on-accent,#fff);font:620 16px/1.25 \"Archivo\", ui-sans-serif, system-ui, -apple-system, sans-serif;text-decoration:none;transition:background-color .15s ease-out,border-color .15s ease-out,transform .15s ease-out}.ds-btn-primary small{font-weight:450;font-size:13px;opacity:.86}.ds-btn-primary:hover{background:var(--accent-hover,#9c3a22);border-color:var(--accent-hover,#9c3a22)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent,#b3452a);outline-offset:3px}"
     },
     {
@@ -792,9 +792,9 @@
   ],
   "narrative": {
     "northStar": "The Straight Answer",
-    "overview": "**Creative North Star: \"The Straight Answer\"**\n\nThe site plays the category standard for a small developer app straight, at the craft bar of Raycast and Linear: a white (or near-black) full-width page, a centred heavy headline, the visitor's own download button filled in terracotta, and the real app as the hero image on a soft rounded stage. Nothing is dressed up as a metaphor. The product is a bill, so the page shows the bill: real screenshots with an invented demo dataset, one table of figures, one bar chart, and plain facts about privacy and unsigned builds.\n\nDensity is calm and generous. Sections are separated by large vertical rhythm rather than rules or bands; 1px neutral lines appear only where they divide items (table rows, feature and note lists, header, footer). Panels are tonal (one step off the ground) with a 1px line, rounded 14–24px; only screenshots carry a soft shadow. One accent, kiln terracotta, carries action and emphasis; everything else is neutral grey with a faint cool cast.\n\nThe site follows the system light or dark setting, with a header switch that overrides it. Both themes are first-class and are defined together through `light-dark()` pairs.",
+    "overview": "**Creative North Star: \"The Straight Answer\"**\n\nThe site plays the category standard for a small developer app straight, at the craft bar of Raycast and Linear: a white (or charcoal) full-width page, a centred heavy headline, the visitor's own download button filled in terracotta, and the real app as the hero image on a soft rounded stage. Nothing is dressed up as a metaphor. The product is a bill, so the page shows the bill: real screenshots with an invented demo dataset, one table of figures, one bar chart, and plain facts about privacy and unsigned builds.\n\nDensity is calm and generous. Sections are separated by large vertical rhythm rather than rules or bands; 1px neutral lines appear only where they divide items (table rows, feature and note lists, header, footer). Panels are tonal (one step off the ground) with a 1px line, rounded 14–24px; only screenshots carry a soft shadow. One accent, kiln terracotta, carries action and emphasis; everything else is neutral grey with a faint cool cast.\n\nThe site follows the system light or dark setting, with a header switch that overrides it. Both themes are first-class and are defined together through `light-dark()` pairs.",
     "keyCharacteristics": [
-      "Neutral white / near-black grounds, never cream or brown.",
+      "Neutral white / charcoal grounds, never cream or brown.",
       "One terracotta accent for filled actions, links, the highlighted chart bar and \"up\" changes.",
       "Archivo variable at normal width; heavy (760–780) display with tight negative tracking; tabular numbers everywhere.",
       "The real app screenshot is the hero image, on a rounded `bg-2` stage.",
@@ -839,7 +839,7 @@
       "**Do** use tabular numbers and Archivo weights for hierarchy; mono only for file names, checksums and commands."
     ],
     "donts": [
-      "**Don't** use cream, brown or warm-tinted grounds; the page is neutral white or near-black.",
+      "**Don't** use cream, brown or warm-tinted grounds; the page is neutral white or charcoal.",
       "**Don't** use terracotta as a section background, heading colour or decorative band.",
       "**Don't** put shadows on panels, buttons or the chart; shadows belong to screenshots.",
       "**Don't** add a second typeface, or uppercase eyebrow labels or kickers above headings.",

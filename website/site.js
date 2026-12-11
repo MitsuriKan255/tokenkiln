@@ -1,7 +1,7 @@
 // Tokenkiln website: small progressive touches. The page works the same without this file.
 'use strict';
 
-// Put the visitor's own platform first in the download row.
+// Show the download button for the visitor's own platform (styles.css falls back to Mac).
 (function () {
   var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
   if (/win/i.test(p)) document.documentElement.classList.add('os-win');
