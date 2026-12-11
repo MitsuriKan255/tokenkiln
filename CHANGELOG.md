@@ -4,6 +4,18 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.1.0] - 2026-12-11
+
+### Added
+
+- Windows 10 and 11 version, with its own window buttons, a per-user installer and the same in-app updater.
+- `Ctrl` shortcuts on Windows (`F5` also refreshes); `⌘` shortcuts stay on macOS.
+
+### Changed
+
+- The release script builds the Windows installer on GitHub and signs it locally, then publishes both platforms together.
+- CI runs the tests on macOS and Windows.
+
 ## [1.0.1] - 2026-12-10
 
 First public release.
@@ -19,4 +31,5 @@ First public release.
 - In-app updater that downloads signed releases from GitHub.
 - Native macOS window with translucent sidebar, light and dark mode.
 
+[1.1.0]: https://github.com/MitsuriKan255/tokenkiln/releases/tag/v1.1.0
 [1.0.1]: https://github.com/MitsuriKan255/tokenkiln/releases/tag/v1.0.1

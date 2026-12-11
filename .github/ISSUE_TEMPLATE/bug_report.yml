@@ -18,10 +18,10 @@ body:
     validations:
       required: true
   - type: input
-    id: macos
+    id: system
     attributes:
-      label: macOS version and chip
-      placeholder: "macOS 15.2, Apple M2"
+      label: Operating system and chip
+      placeholder: "macOS 15.2, Apple M2 · Windows 11 24H2, x64"
   - type: input
     id: node
     attributes:

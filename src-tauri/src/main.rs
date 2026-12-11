@@ -9,17 +9,32 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::UpdaterExt;
 
+#[cfg(not(windows))]
+const NPX: &str = "npx";
+#[cfg(windows)]
+const NPX: &str = "npx.cmd";
+
+#[cfg(not(windows))]
+const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org or with Homebrew.";
+#[cfg(windows)]
+const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org and open Tokenkiln again.";
+
+fn home() -> PathBuf {
+    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var_os(var).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
+}
+
 /// Apps opened from Finder get a minimal PATH, so look for `npx`
 /// in the usual places (Homebrew, /usr/local and nvm).
+#[cfg(not(windows))]
 fn search_dirs() -> Vec<PathBuf> {
-    let home = std::env::var("HOME").unwrap_or_default();
     let mut dirs: Vec<PathBuf> = vec![
         "/opt/homebrew/bin".into(),
         "/usr/local/bin".into(),
         "/usr/bin".into(),
         "/bin".into(),
     ];
-    if let Ok(rd) = std::fs::read_dir(PathBuf::from(&home).join(".nvm/versions/node")) {
+    if let Ok(rd) = std::fs::read_dir(home().join(".nvm/versions/node")) {
         let mut v: Vec<PathBuf> = rd.flatten().map(|e| e.path().join("bin")).collect();
         v.sort();
         v.reverse(); // newest Node first
@@ -28,21 +43,52 @@ fn search_dirs() -> Vec<PathBuf> {
     dirs
 }
 
+/// Windows apps get the full user PATH, but add the default Node.js
+/// install folders (installer, npm globals, nvm-windows) in case it is missing.
+#[cfg(windows)]
+fn search_dirs() -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_default();
+    let var = |k: &str| std::env::var_os(k).map(PathBuf::from);
+    if let Some(p) = var("ProgramFiles") {
+        dirs.push(p.join("nodejs"));
+    }
+    if let Some(p) = var("APPDATA") {
+        dirs.push(p.join("npm"));
+    }
+    if let Some(p) = var("NVM_SYMLINK") {
+        dirs.push(p);
+    }
+    if let Some(p) = var("LOCALAPPDATA") {
+        dirs.push(p.join("Volta").join("bin"));
+    }
+    dirs
+}
+
+/// A command that never flashes a console window on Windows.
+fn quiet(program: &std::path::Path) -> Command {
+    #[allow(unused_mut)]
+    let mut cmd = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
 fn tokscale(args: &[&str]) -> Result<Value, String> {
     let dirs = search_dirs();
-    let npx = dirs
-        .iter()
-        .map(|d| d.join("npx"))
-        .find(|p| p.is_file())
-        .ok_or("Node.js was not found. Install it from nodejs.org or with Homebrew.")?;
+    let npx = dirs.iter().map(|d| d.join(NPX)).find(|p| p.is_file()).ok_or(NO_NODE)?;
     let path = std::env::join_paths(&dirs).map_err(|e| e.to_string())?;
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/".into());
-    let out = Command::new(&npx)
+    let out = quiet(&npx)
         .args(["--yes", "tokscale@latest"])
         .args(args)
         .args(["--offline", "--no-spinner"])
         .env("PATH", path)
-        .current_dir(home)
+        .current_dir(home())
         .output()
         .map_err(|e| format!("Could not run Tokscale: {e}"))?;
     if !out.status.success() {
@@ -181,7 +227,12 @@ fn open_link(url: String) -> Result<(), String> {
     if !LINKS.contains(&url.as_str()) {
         return Err("This link is not allowed.".into());
     }
-    Command::new("/usr/bin/open").arg(&url).spawn().map(|_| ()).map_err(|e| e.to_string())
+    #[cfg(not(windows))]
+    let child = quiet("/usr/bin/open".as_ref()).arg(&url).spawn();
+    // hands the URL to the default browser, like a click in Explorer
+    #[cfg(windows)]
+    let child = quiet("rundll32.exe".as_ref()).args(["url.dll,FileProtocolHandler", &url]).spawn();
+    child.map(|_| ()).map_err(|e| e.to_string())
 }
 
 fn main() {

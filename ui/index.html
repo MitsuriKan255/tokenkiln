@@ -38,13 +38,13 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;color:var(--text);
+body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI","Helvetica Neue",sans-serif;color:var(--text);
   -webkit-font-smoothing:antialiased;background:var(--side-fb);overflow:hidden;-webkit-user-select:none;user-select:none;cursor:default}
 html.tauri body{background:transparent}
 ::-webkit-scrollbar{display:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:default}
 .num{font-variant-numeric:tabular-nums}
-.rd{font-family:ui-rounded,-apple-system,sans-serif}
+.rd{font-family:ui-rounded,-apple-system,"Segoe UI Variable Display","Segoe UI",sans-serif}
 
 .app{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);height:100vh}
 
@@ -130,7 +130,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:default}
 .legend span{display:flex;align-items:center;gap:6px}
 .chart{flex:1;min-height:0;position:relative;margin:6px 14px 10px 6px}
 .chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.chart text{font-size:10.5px;fill:var(--text-3);font-family:-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+.chart text{font-size:10.5px;fill:var(--text-3);font-family:-apple-system,"Segoe UI Variable Text","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .chart .gl{stroke:var(--grid);stroke-width:1}
 .chart .avg{stroke:var(--text-3);stroke-dasharray:3 4;stroke-width:1}
 .chart .avgt{fill:var(--text-2)}
@@ -217,6 +217,23 @@ select:focus,.inp:focus{border-color:var(--text-3)}
 .kofi{background:var(--fire)!important;color:#fff!important;border-color:transparent!important;font-weight:600}
 .pill{font-size:12px;font-weight:600;color:#fff;background:var(--fire);padding:4px 10px;border-radius:999px;display:none}
 .pill.show{display:inline-block}
+/* Windows: undecorated window, so draw the caption buttons; no vibrancy behind the sidebar */
+html.win body{background:var(--side-fb)}
+html.win .side .drag{height:24px}
+html.win .top .right{margin-right:138px}
+.caps{position:fixed;top:0;right:0;z-index:30;display:none}
+html.win .caps{display:flex}
+.caps button{width:46px;height:32px;display:grid;place-items:center;color:var(--text);transition:background .12s,color .12s}
+.caps button:hover{background:var(--hover)}
+.caps button:active{background:var(--sel)}
+.caps button.x:hover{background:#c42b1c;color:#fff}
+.caps button.x:active{background:#b3271a;color:#fff}
+.caps button:focus-visible{outline:2px solid var(--fire);outline-offset:-2px}
+.caps svg{width:10px;height:10px;overflow:visible}
+html.blur .caps button{color:var(--text-3)}
+html.blur .caps button.x:hover{color:#fff}
+.caps .rs,.caps.max .mx{display:none}
+.caps.max .rs{display:block}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -241,10 +258,10 @@ select:focus,.inp:focus{border-color:var(--text-3)}
       <div class="right">
         <button class="pill" id="updPill" data-act="settings">Update available</button>
         <span id="updated"></span>
-        <button class="ibtn" id="refresh" title="Refresh (⌘R)" aria-label="Refresh">
+        <button class="ibtn" id="refresh" title="Refresh" aria-label="Refresh">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 2.5v3h-3"/></svg>
         </button>
-        <button class="ibtn" id="gear" data-act="settings" title="Settings (⌘,)" aria-label="Settings">
+        <button class="ibtn" id="gear" data-act="settings" title="Settings" aria-label="Settings">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 5h4.2M10.3 5h3.2M2.5 11h1.7M7.8 11h5.7"/><circle cx="8.5" cy="5" r="1.8"/><circle cx="6" cy="11" r="1.8"/></svg>
         </button>
       </div>
@@ -253,6 +270,11 @@ select:focus,.inp:focus{border-color:var(--text-3)}
     <div class="toast" id="toast"></div>
   </main>
 </div>
+<div class="caps" id="caps">
+  <button data-win="min" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><path d="M0 5.5h10"/></svg></button>
+  <button data-win="max" aria-label="Maximize" title="Maximize"><svg class="mx" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><rect x=".5" y=".5" width="9" height="9" rx="1.5"/></svg><svg class="rs" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><rect x=".5" y="2.5" width="7" height="7" rx="1.2"/><path d="M2.5 2.5V1.7c0-.66.54-1.2 1.2-1.2h4.6c.66 0 1.2.54 1.2 1.2v4.6c0 .66-.54 1.2-1.2 1.2H7.5"/></svg></button>
+  <button class="x" data-win="close" aria-label="Close" title="Close"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><path d="M.5.5l9 9M9.5.5l-9 9"/></svg></button>
+</div>
 <div class="tip" id="tip"></div>
 <div class="veil" id="veil"><div class="sheet" role="dialog" aria-label="Settings"><header><h2>Settings</h2><button class="lbtn" data-act="close">Done</button></header><div class="scroll" id="setBody"></div></div></div>
 
@@ -260,6 +282,10 @@ select:focus,.inp:focus{border-color:var(--text-3)}
 'use strict';
 const TAURI = window.__TAURI__;
 if (TAURI) document.documentElement.classList.add('tauri');
+// Windows gets Ctrl shortcuts and its own window buttons; macOS keeps ⌘ and the traffic lights
+const WIN = /Windows/.test(navigator.userAgent);
+const MODK = WIN ? 'Ctrl+' : '⌘';
+if (WIN) document.documentElement.classList.add('win');
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -366,7 +392,7 @@ function render(anim) {
 
   $('periods').innerHTML = PERIODS.map(p => {
     const b = bounds(p.id), c = summarize(b.a, b.b).cost;
-    return `<button class="pbtn${p.id === period ? ' on' : ''}" data-p="${p.id}" title="⌘${p.key}"><span>${p.name}</span><span class="v num">${usd(c)}</span></button>`;
+    return `<button class="pbtn${p.id === period ? ' on' : ''}" data-p="${p.id}" title="${MODK}${p.key}"><span>${p.name}</span><span class="v num">${usd(c)}</span></button>`;
   }).join('');
 
   const agents = Object.entries(cur.agents).sort((a, b) => b[1] - a[1]);
@@ -645,9 +671,10 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('veil').classList.contains('show')) { closeSettings(); return; }
-  if (e.metaKey && e.key === ',') { e.preventDefault(); openSettings(); return; }
-  if (e.metaKey && e.key === 'r') { e.preventDefault(); refresh(); return; }
-  const p = e.metaKey && PERIODS.find(p => p.key === e.key); if (p) { e.preventDefault(); setPeriod(p.id); }
+  const mod = WIN ? e.ctrlKey : e.metaKey;
+  if (mod && e.key === ',') { e.preventDefault(); openSettings(); return; }
+  if ((mod && e.key === 'r') || (WIN && e.key === 'F5')) { e.preventDefault(); refresh(); return; }
+  const p = mod && PERIODS.find(p => p.key === e.key); if (p) { e.preventDefault(); setPeriod(p.id); }
 });
 document.addEventListener('mousemove', e => {
   if (e.target.closest?.('#chart')) return hoverChart(e);
@@ -666,6 +693,27 @@ document.addEventListener('mousemove', e => {
   if ($('tip').classList.contains('show')) leaveChart();
 });
 $('refresh').addEventListener('click', refresh);
+$('refresh').title = `Refresh (${MODK}R)`;
+$('gear').title = `Settings (${MODK},)`;
+if (WIN) {
+  // the WebView's own menu (Back, Reload, Print…) makes no sense in an app
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
+  addEventListener('blur', () => document.documentElement.classList.add('blur'));
+  addEventListener('focus', () => document.documentElement.classList.remove('blur'));
+  if (TAURI) {
+    const w = TAURI.window.getCurrentWindow(), caps = $('caps');
+    const syncMax = () => w.isMaximized().then(m => {
+      caps.classList.toggle('max', m);
+      caps.querySelector('[data-win=max]').setAttribute('aria-label', m ? 'Restore' : 'Maximize');
+      caps.querySelector('[data-win=max]').title = m ? 'Restore' : 'Maximize';
+    }).catch(() => {});
+    caps.addEventListener('click', e => {
+      const a = e.target.closest('[data-win]')?.dataset.win;
+      if (a === 'min') w.minimize(); else if (a === 'max') w.toggleMaximize(); else if (a === 'close') w.close();
+    });
+    w.onResized(syncMax); syncMax();
+  }
+}
 // fresh numbers when you come back to the window after a while
 addEventListener('focus', () => { if (SET.focusRefresh && D && Date.now() - D.generated > 10 * 60000) refresh(); });
 setInterval(() => { updatedText(); if (SET.refreshMin && !document.hidden && D && Date.now() - D.generated > SET.refreshMin * 60000) refresh(); }, 30000);
