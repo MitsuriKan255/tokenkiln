@@ -198,7 +198,7 @@ A neutral, slightly cool grey system with a single terracotta voice drawn from t
 `logo-kiln`, `logo-fire`, `logo-cream` and `logo-ink` live only inside the brand mark SVG. They are brand commitments and are never used as page surfaces or text.
 
 ### Named Rules
-**The One Voice Rule.** Terracotta is the only chromatic colour on the page outside agent dots and the up/down markers. It marks the action to take, a link, or the single bar worth noticing; it is never a background band, a heading colour or decoration.
+**The One Voice Rule.** Terracotta is the only chromatic colour on the page outside agent dots, the up/down markers and the platform colours of the download panels. It marks the action to take, a link, or the single bar worth noticing; it is never a background band, a heading colour or decoration.
 
 **The Paired Token Rule.** Every surface and text colour is a `light-dark(day, night)` pair on `:root`. A new colour is added as a pair or not at all; components never branch on theme themselves.
 
@@ -268,7 +268,7 @@ Soft, nested radii that grow with the container: 7–10px on small controls (cop
 - **Shot stage:** `bg-2`, 1px line, 24px radius, 8–14px padding around the screenshot. It is the frame that makes the real app the hero.
 - **Chart panel:** `bg-2`, 1px line, 16px radius; a three-figure summary row (13px muted labels over 20px figures) above an inline SVG bar chart with `line-2` gridlines, muted 11px axis labels, `chart-bar` bars, one terracotta highlighted bar, an ink dashed average line and native `<title>` tooltips; a bar turns ink on hover.
 - **Flow steps:** four `bg-2` panels (14px radius) joined by chevrons; the last step, what leaves the computer, inverts to the page ground with a `line-2` border.
-- **Download file:** `bg-2`, 16px radius; h3, mono file name and size, a sha field (page ground, 10px radius, 12px muted mono checksum) with a Copy button that appears only when the clipboard API is available and reads "Copied" for 1.6s; numbered steps; buttons pinned to the bottom.
+- **Download file:** `bg-2`, 16px radius, with a soft top wash of its platform colour (`--os` at 9%, fading out by 150px). Order: h3 with a 40px platform tile (macOS: Apple mark on ink; Windows: four squares on #0078d4; Linux: authored penguin on #f5c242), then the download buttons filled in the platform colour with a download arrow, then a hairline, the mono file name and size, a sha field (page ground, 10px radius, 12px muted mono checksum) with a Copy button that appears only when the clipboard API is available and reads "Copied" for 1.6s, and the numbered steps last.
 - **Tip panel:** `bg-2`, 20px radius, copy left and buttons right; stacks under 980px.
 
 ### Lists and tables
@@ -299,6 +299,7 @@ A centred heavy h1, one paragraph, one primary button home, inside the same head
 - **Don't** use terracotta as a section background, heading colour or decorative band.
 - **Don't** put shadows on panels, buttons or the chart; shadows belong to screenshots.
 - **Don't** add a second typeface, or uppercase eyebrow labels or kickers above headings.
-- **Don't** add an icon set or emoji; the only drawn marks are the logo, the theme switch icon, CSS triangles and chevrons.
+- **Don't** add an icon set or emoji; the only drawn marks are the logo, the theme switch icon, the three platform marks, the download arrow, CSS triangles and chevrons.
+- **Don't** use the platform colours (Windows blue, Linux yellow) outside their download panels.
 - **Don't** mock a better app or show real usage; every figure comes from the demo dataset.
 - **Don't** invent testimonials, download counts or benchmarks.

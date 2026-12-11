@@ -188,8 +188,23 @@ html.os-win .dl .mac, html.os-linux .dl .mac, html.os-win .meta.mac, html.os-lin
 .copy:hover { background: var(--bg-3); }
 .steps { margin: 16px 0 0 18px; font-size: 14.5px; color: var(--ink-2); }
 .steps li + li { margin-top: 4px; }
-.file .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 22px; }
+.file .btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 6px; }
+.file .btns + p { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .file .btns .btn { flex: 1 1 180px; }
+/* Each platform carries its own mark and colour; the button takes the same colour. */
+.file { --os: var(--ink); --os-hover: var(--ink-2); --on-os: var(--bg); }
+.file.win { --os: #0078d4; --os-hover: #106ebe; --on-os: #ffffff; }
+.file.lin { --os: #f5c242; --os-hover: #ecb42c; --on-os: #2b2000; }
+.file { background-image: linear-gradient(180deg, color-mix(in oklab, var(--os) 9%, transparent), transparent 150px); }
+.file h3 { display: flex; align-items: center; gap: 14px; }
+.os { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--os); color: var(--on-os); }
+.os svg { width: 22px; height: 22px; }
+.os .cut { fill: var(--os); }
+.btn.get { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; background: var(--os); border-color: var(--os); color: var(--on-os); }
+.btn.get small { grid-column: 1; color: inherit; opacity: .78; }
+.file.win .btn.get small { opacity: 1; }
+.btn.get svg { grid-column: 2; grid-row: 1 / span 2; width: 20px; height: 20px; }
+.btn.get:hover { background: var(--os-hover); border-color: var(--os-hover); color: var(--on-os); }
 .files + .fine { margin-top: 20px; }
 .files + .fine a { color: var(--link); }
 
