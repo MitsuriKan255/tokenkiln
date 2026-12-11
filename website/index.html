@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tokenkiln: the bill for your AI coding agents</title>
-<meta name="description" content="A free, open-source app for macOS and Windows that shows what Claude Code, Codex, OpenCode and other AI coding agents spend. No terminal, no account, no telemetry.">
+<meta name="description" content="A free, open-source app for macOS, Windows and Linux that shows what Claude Code, Codex, OpenCode and other AI coding agents spend. No terminal, no account, no telemetry.">
 <meta name="theme-color" content="#1e1916">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
@@ -18,7 +18,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tokenkiln">
 <meta property="og:title" content="Tokenkiln: the bill for your AI coding agents">
-<meta property="og:description" content="See what Claude Code, Codex and OpenCode spend, by agent, model and hour. Free and open source for macOS and Windows.">
+<meta property="og:description" content="See what Claude Code, Codex and OpenCode spend, by agent, model and hour. Free and open source for macOS, Windows and Linux.">
 <meta property="og:url" content="https://tokenkiln.vercel.app/">
 <meta property="og:image" content="https://tokenkiln.vercel.app/img/og.png">
 <meta property="og:image:width" content="1200">
@@ -49,7 +49,7 @@
     <div><dt>Statement for</dt><dd>Your AI coding agents</dd></div>
     <div><dt>Statement date</dt><dd><span data-date>11 Dec 2026</span></dd></div>
     <div><dt>Period</dt><dd>Last 30 days, demo</dd></div>
-    <div><dt>Platforms</dt><dd>macOS and Windows</dd></div>
+    <div><dt>Platforms</dt><dd>macOS, Windows, Linux</dd></div>
     <div><dt>Licence</dt><dd>Apache-2.0, open source</dd></div>
     <div><dt>Current version</dt><dd><span data-ver>1.1.0</span></dd></div>
   </dl>
@@ -83,6 +83,7 @@
             <div class="dlrow">
               <a class="btn mac" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.1.0/Tokenkiln_1.1.0_aarch64.dmg">Download for Mac<small>macOS 11+ · Apple Silicon</small></a>
               <a class="btn win" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.1.0/Tokenkiln_1.1.0_x64-setup.exe">Download for Windows<small>Windows 10 and 11 · x64</small></a>
+              <a class="btn line lin" href="#linux">Download for Linux<small>AppImage or .deb · x86_64</small></a>
             </div>
             <p class="meta">Version <span data-ver>1.1.0</span> · Needs Node.js 18+ · <a href="#download">Checksums and first-launch steps</a></p>
           </div>
@@ -168,8 +169,8 @@
       </div>
       <ol class="notes">
         <li><h3>Costs are estimates</h3><p>Tokscale prices your usage at each provider's API list prices. On a subscription plan you pay a flat fee; Tokenkiln shows what the same usage would cost through the API.</p></li>
-        <li><h3>The builds are not signed by Apple or Microsoft yet</h3><p>On a Mac, the first launch is blocked: open <kbd>System Settings → Privacy &amp; Security</kbd> and click <kbd>Open Anyway</kbd>. On Windows, SmartScreen may warn you: click <kbd>More info</kbd>, then <kbd>Run anyway</kbd>.</p></li>
-        <li><h3>What you need</h3><p>macOS 11 or later on Apple Silicon, or Windows 10 or 11 (64-bit). <a href="https://nodejs.org">Node.js</a> 18 or later, and at least one agent Tokscale can read.</p></li>
+        <li><h3>The builds are not signed by Apple or Microsoft yet</h3><p>On a Mac, the first launch is blocked: open <kbd>System Settings → Privacy &amp; Security</kbd> and click <kbd>Open Anyway</kbd>. On Windows, SmartScreen may warn you: click <kbd>More info</kbd>, then <kbd>Run anyway</kbd>. On Linux, compare the SHA-256 below if you want to be sure of the file.</p></li>
+        <li><h3>What you need</h3><p>macOS 11 or later on Apple Silicon, Windows 10 or 11 (64-bit), or a 64-bit x86 Linux desktop such as Ubuntu 22.04 or Debian 12 and newer. <a href="https://nodejs.org">Node.js</a> 18 or later, and at least one agent Tokscale can read.</p></li>
         <li><h3>Open source, all of it</h3><p>Apache-2.0 licence. Built with <a href="https://tauri.app">Tauri</a> on top of <a href="https://github.com/junhoyeo/tokscale">Tokscale</a> by junhoyeo. Not affiliated with Anthropic, OpenAI, OpenCode or Tokscale.</p></li>
       </ol>
     </section>
@@ -193,6 +194,18 @@
             <div class="sha"><code data-sha="win">7e9d8be6924eb29a14a1e476a397f932064d40b49d1be21226cd38d681da9188</code><button class="copy" type="button" data-copy="win" hidden>Copy</button></div>
             <ol class="steps"><li>Run the installer. It installs for your user only, no administrator needed.</li><li>If SmartScreen warns you: More info → Run anyway.</li></ol>
             <a class="btn win" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.1.0/Tokenkiln_1.1.0_x64-setup.exe">Download .exe<small>Windows 10 and 11</small></a>
+          </div>
+          <div class="file" id="linux">
+            <h3>Linux · x86_64</h3>
+            <p><code>Tokenkiln_<span data-ver>1.1.0</span>_amd64.AppImage</code> · <span data-size="appimage">0.0 MB</span>, any distribution</p>
+            <div class="sha"><code data-sha="appimage">0000000000000000000000000000000000000000000000000000000000000000</code><button class="copy" type="button" data-copy="appimage" hidden>Copy</button></div>
+            <p><code>Tokenkiln_<span data-ver>1.1.0</span>_amd64.deb</code> · <span data-size="deb">0.0 MB</span>, Debian and Ubuntu</p>
+            <div class="sha"><code data-sha="deb">0000000000000000000000000000000000000000000000000000000000000000</code><button class="copy" type="button" data-copy="deb" hidden>Copy</button></div>
+            <ol class="steps"><li>AppImage: <code>chmod +x</code> the file, then open it. Ubuntu 22.04 and later need <code>libfuse2</code>.</li><li>.deb: <code>sudo apt install ./Tokenkiln_<span data-ver>1.1.0</span>_amd64.deb</code></li></ol>
+            <div class="btns">
+              <a class="btn win" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.1.0/Tokenkiln_1.1.0_amd64.AppImage">Download .AppImage<small>Any distribution</small></a>
+              <a class="btn line" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.1.0/Tokenkiln_1.1.0_amd64.deb">Download .deb<small>Debian and Ubuntu</small></a>
+            </div>
           </div>
           <p class="fine">Older versions and release notes: <a href="https://github.com/MitsuriKan255/tokenkiln/releases">all releases on GitHub</a>.</p>
         </div>

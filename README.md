@@ -5,7 +5,7 @@
 <h1 align="center">Tokenkiln</h1>
 
 <p align="center">
-  A small, native-feeling app for macOS and Windows that shows what your AI coding agents spend.<br>
+  A small, native-feeling app for macOS, Windows and Linux that shows what your AI coding agents spend.<br>
   Claude Code, Codex, OpenCode and the other agents <a href="https://github.com/junhoyeo/tokscale">Tokscale</a> supports, in one window, without opening a terminal.
 </p>
 
@@ -13,6 +13,7 @@
   <a href="https://github.com/MitsuriKan255/tokenkiln/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/MitsuriKan255/tokenkiln?color=c4502f"></a>
   <img alt="macOS 11+" src="https://img.shields.io/badge/macOS-11%2B-1e1916?logo=apple">
   <img alt="Windows 10+" src="https://img.shields.io/badge/Windows-10%2B-1e1916">
+  <img alt="Linux x86_64" src="https://img.shields.io/badge/Linux-x86__64-1e1916?logo=linux&logoColor=white">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-f2e9da?labelColor=1e1916"></a>
   <a href="https://github.com/MitsuriKan255/tokenkiln/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/MitsuriKan255/tokenkiln/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://ko-fi.com/mitsurikan255"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Ko--fi-support%20me-e8572a?logo=ko-fi&logoColor=white"></a>
@@ -69,15 +70,36 @@ how much did I spend today, this week, this month, on which agent and which mode
 3. The installer is not code-signed yet, so Windows SmartScreen may say *Windows protected your PC*.
    Click **More info**, then **Run anyway**.
 
-On both systems, updates install from inside the app afterwards (**Settings → Updates**).
+### Linux
+
+Two packages for 64-bit x86 (`amd64`); both need no account and send nothing anywhere.
+
+- **AppImage**, for any distribution: download `Tokenkiln_<version>_amd64.AppImage`, make it executable and open it.
+
+  ```bash
+  chmod +x Tokenkiln_*_amd64.AppImage
+  ./Tokenkiln_*_amd64.AppImage
+  ```
+
+  On Ubuntu 22.04 and later, AppImages need `libfuse2` (`sudo apt install libfuse2`, or `libfuse2t64` on 24.04).
+- **.deb**, for Debian, Ubuntu and their derivatives: `sudo apt install ./Tokenkiln_<version>_amd64.deb`.
+  It pulls in WebKitGTK and the other libraries it needs.
+
+If the window stays blank (some graphics drivers and virtual machines), start it with
+`WEBKIT_DISABLE_COMPOSITING_MODE=1` before the command.
+
+On every system, updates install from inside the app afterwards (**Settings → Updates**).
+An AppImage replaces itself; a `.deb` install asks for your password to update.
 
 ### Requirements
 
 - macOS 11 Big Sur or later on Apple Silicon (an Intel build is not available yet),
-  or Windows 10 or 11, 64-bit. Windows uses the Microsoft Edge WebView2 runtime, which both versions already include.
+  Windows 10 or 11, 64-bit (it uses the Microsoft Edge WebView2 runtime, which both versions already include),
+  or a 64-bit x86 Linux desktop with WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 38 or newer).
 - [Node.js](https://nodejs.org) 18 or later, because Tokenkiln runs Tokscale with `npx`.
   On macOS, Tokenkiln finds Node from Homebrew, `/usr/local` and nvm. On Windows it uses your `PATH`
-  and also looks in the Node.js install folder, npm's global folder, nvm-windows and Volta.
+  and also looks in the Node.js install folder, npm's global folder, nvm-windows and Volta. On Linux it uses your `PATH`
+  plus nvm, Volta, fnm, asdf, `~/.local/bin` and npm's user folder.
 - At least one agent that Tokscale can read, such as Claude Code, Codex or OpenCode.
 
 ## How it works
@@ -105,13 +127,15 @@ Tokenkiln has no telemetry and no account. It only uses the network for:
 ## Build from source
 
 You need [Rust](https://rustup.rs) (stable), the Tauri CLI 2 and Node.js.
+On Linux you also need the WebKitGTK development files; on Debian and Ubuntu:
+`sudo apt install libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev`.
 
 ```bash
 cargo install tauri-cli --version "^2"
 git clone https://github.com/MitsuriKan255/tokenkiln.git
 cd tokenkiln/src-tauri
 cargo tauri dev      # run with live reload
-cargo tauri build    # build Tokenkiln.app and the .dmg, or the Windows installer
+cargo tauri build    # build Tokenkiln.app and the .dmg, the Windows installer, or the AppImage and .deb
 cargo test           # run the tests
 ```
 
@@ -137,6 +161,7 @@ ui/index.html          the whole interface: HTML, CSS and JavaScript, no build s
 src-tauri/src/main.rs  runs Tokscale, shapes the data, update and link commands
 src-tauri/tauri.conf.json  window, bundle and updater settings
 src-tauri/tauri.windows.conf.json  Windows overrides: own window buttons, NSIS installer
+src-tauri/tauri.linux.conf.json    Linux overrides: system title bar, AppImage and .deb
 dev/demo.js            synthetic data for the browser preview
 scripts/release.sh     builds, signs and publishes a release
 website/               the project website: static HTML and CSS, deployed on Vercel
@@ -164,8 +189,8 @@ Releases are signed with the updater key, which stays on the maintainer's Mac (b
 
 1. Bump `version` in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
 2. Add a section for it to [CHANGELOG.md](CHANGELOG.md), then commit and push to `main`.
-3. Run `scripts/release.sh`. It starts the **Windows build** workflow on GitHub, builds the macOS app locally,
-   downloads and signs the Windows installer, writes `latest.json` and publishes the GitHub release.
+3. Run `scripts/release.sh`. It starts the **Windows and Linux builds** workflow on GitHub, builds the macOS app locally,
+   downloads and signs the Windows installer and the Linux packages, writes `latest.json` and publishes the GitHub release.
    Use `PRERELEASE=1 scripts/release.sh` for a test release that the in-app updater does not offer yet.
 4. For a normal release the script also points `website/index.html` at the new files (links, sizes and SHA-256).
    Commit that change and redeploy the site.

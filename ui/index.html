@@ -38,13 +38,13 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI","Helvetica Neue",sans-serif;color:var(--text);
+body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI","Helvetica Neue",Inter,Cantarell,Ubuntu,"Noto Sans",sans-serif;color:var(--text);
   -webkit-font-smoothing:antialiased;background:var(--side-fb);overflow:hidden;-webkit-user-select:none;user-select:none;cursor:default}
 html.tauri body{background:transparent}
 ::-webkit-scrollbar{display:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:default}
 .num{font-variant-numeric:tabular-nums}
-.rd{font-family:ui-rounded,-apple-system,"Segoe UI Variable Display","Segoe UI",sans-serif}
+.rd{font-family:ui-rounded,-apple-system,"Segoe UI Variable Display","Segoe UI",Inter,Cantarell,Ubuntu,"Noto Sans",sans-serif}
 
 .app{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);height:100vh}
 
@@ -130,7 +130,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:default}
 .legend span{display:flex;align-items:center;gap:6px}
 .chart{flex:1;min-height:0;position:relative;margin:6px 14px 10px 6px}
 .chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.chart text{font-size:10.5px;fill:var(--text-3);font-family:-apple-system,"Segoe UI Variable Text","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.chart text{font-size:10.5px;fill:var(--text-3);font-family:-apple-system,"Segoe UI Variable Text","Segoe UI",Inter,Cantarell,Ubuntu,"Noto Sans",sans-serif;font-variant-numeric:tabular-nums}
 .chart .gl{stroke:var(--grid);stroke-width:1}
 .chart .avg{stroke:var(--text-3);stroke-dasharray:3 4;stroke-width:1}
 .chart .avgt{fill:var(--text-2)}
@@ -217,6 +217,9 @@ select:focus,.inp:focus{border-color:var(--text-3)}
 .kofi{background:var(--fire)!important;color:#fff!important;border-color:transparent!important;font-weight:600}
 .pill{font-size:12px;font-weight:600;color:#fff;background:var(--fire);padding:4px 10px;border-radius:999px;display:none}
 .pill.show{display:inline-block}
+/* Linux: the system draws the title bar; no vibrancy, so a solid background */
+html.linux body{background:var(--side-fb)}
+html.linux .side .drag{height:20px}
 /* Windows: undecorated window, so draw the caption buttons; no vibrancy behind the sidebar */
 html.win body{background:var(--side-fb)}
 html.win .side .drag{height:24px}
@@ -282,10 +285,14 @@ html.blur .caps button.x:hover{color:#fff}
 'use strict';
 const TAURI = window.__TAURI__;
 if (TAURI) document.documentElement.classList.add('tauri');
-// Windows gets Ctrl shortcuts and its own window buttons; macOS keeps ⌘ and the traffic lights
+// Windows and Linux get Ctrl shortcuts; Windows also draws its own window buttons.
+// macOS keeps ⌘ and the traffic lights.
 const WIN = /Windows/.test(navigator.userAgent);
-const MODK = WIN ? 'Ctrl+' : '⌘';
+const LINUX = !WIN && /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+const CTRL = WIN || LINUX;
+const MODK = CTRL ? 'Ctrl+' : '⌘';
 if (WIN) document.documentElement.classList.add('win');
+if (LINUX) document.documentElement.classList.add('linux');
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -671,9 +678,9 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('veil').classList.contains('show')) { closeSettings(); return; }
-  const mod = WIN ? e.ctrlKey : e.metaKey;
+  const mod = CTRL ? e.ctrlKey : e.metaKey;
   if (mod && e.key === ',') { e.preventDefault(); openSettings(); return; }
-  if ((mod && e.key === 'r') || (WIN && e.key === 'F5')) { e.preventDefault(); refresh(); return; }
+  if ((mod && e.key === 'r') || (CTRL && e.key === 'F5')) { e.preventDefault(); refresh(); return; }
   const p = mod && PERIODS.find(p => p.key === e.key); if (p) { e.preventDefault(); setPeriod(p.id); }
 });
 document.addEventListener('mousemove', e => {
@@ -695,9 +702,9 @@ document.addEventListener('mousemove', e => {
 $('refresh').addEventListener('click', refresh);
 $('refresh').title = `Refresh (${MODK}R)`;
 $('gear').title = `Settings (${MODK},)`;
+// the WebView's own menu (Back, Reload, Print…) makes no sense in an app
+if (CTRL) document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
 if (WIN) {
-  // the WebView's own menu (Back, Reload, Print…) makes no sense in an app
-  document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
   addEventListener('blur', () => document.documentElement.classList.add('blur'));
   addEventListener('focus', () => document.documentElement.classList.remove('blur'));
   if (TAURI) {

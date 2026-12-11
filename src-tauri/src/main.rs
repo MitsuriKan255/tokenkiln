@@ -14,8 +14,10 @@ const NPX: &str = "npx";
 #[cfg(windows)]
 const NPX: &str = "npx.cmd";
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org or with Homebrew.";
+#[cfg(target_os = "linux")]
+const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org or your package manager, then open Tokenkiln again.";
 #[cfg(windows)]
 const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org and open Tokenkiln again.";
 
@@ -24,9 +26,20 @@ fn home() -> PathBuf {
     std::env::var_os(var).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
+/// Node versions installed with nvm, newest first.
+#[cfg(not(windows))]
+fn nvm_dirs() -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = std::fs::read_dir(home().join(".nvm/versions/node"))
+        .map(|rd| rd.flatten().map(|e| e.path().join("bin")).collect())
+        .unwrap_or_default();
+    v.sort();
+    v.reverse();
+    v
+}
+
 /// Apps opened from Finder get a minimal PATH, so look for `npx`
 /// in the usual places (Homebrew, /usr/local and nvm).
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 fn search_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = vec![
         "/opt/homebrew/bin".into(),
@@ -34,11 +47,31 @@ fn search_dirs() -> Vec<PathBuf> {
         "/usr/bin".into(),
         "/bin".into(),
     ];
-    if let Ok(rd) = std::fs::read_dir(home().join(".nvm/versions/node")) {
-        let mut v: Vec<PathBuf> = rd.flatten().map(|e| e.path().join("bin")).collect();
-        v.sort();
-        v.reverse(); // newest Node first
-        dirs.extend(v);
+    dirs.extend(nvm_dirs());
+    dirs
+}
+
+/// Apps opened from the desktop get the session PATH, not the one your shell
+/// profile sets up, so add the usual per-user Node.js installs too
+/// (nvm, Volta, fnm, asdf, npm's user prefix) and the system folders.
+#[cfg(target_os = "linux")]
+fn search_dirs() -> Vec<PathBuf> {
+    let h = home();
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_default();
+    dirs.extend(nvm_dirs());
+    for d in [
+        ".volta/bin",
+        ".local/share/fnm/aliases/default/bin",
+        ".asdf/shims",
+        ".local/bin",
+        ".npm-global/bin",
+    ] {
+        dirs.push(h.join(d));
+    }
+    for d in ["/usr/local/bin", "/usr/bin", "/bin", "/snap/bin"] {
+        dirs.push(d.into());
     }
     dirs
 }
@@ -67,6 +100,8 @@ fn search_dirs() -> Vec<PathBuf> {
 }
 
 /// A command that never flashes a console window on Windows.
+/// On Linux it also drops the library paths an AppImage sets for itself,
+/// so system programs (Node.js, xdg-open) load their own libraries.
 fn quiet(program: &std::path::Path) -> Command {
     #[allow(unused_mut)]
     let mut cmd = Command::new(program);
@@ -75,6 +110,25 @@ fn quiet(program: &std::path::Path) -> Command {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var_os("APPIMAGE").is_some() {
+            for k in [
+                "LD_LIBRARY_PATH",
+                "LD_PRELOAD",
+                "GIO_MODULE_DIR",
+                "GDK_PIXBUF_MODULE_FILE",
+                "GTK_PATH",
+                "GTK_EXE_PREFIX",
+                "GTK_DATA_PREFIX",
+                "PYTHONHOME",
+                "PYTHONPATH",
+                "PERLLIB",
+            ] {
+                cmd.env_remove(k);
+            }
+        }
     }
     cmd
 }
@@ -227,8 +281,10 @@ fn open_link(url: String) -> Result<(), String> {
     if !LINKS.contains(&url.as_str()) {
         return Err("This link is not allowed.".into());
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     let child = quiet("/usr/bin/open".as_ref()).arg(&url).spawn();
+    #[cfg(target_os = "linux")]
+    let child = quiet("xdg-open".as_ref()).arg(&url).spawn();
     // hands the URL to the default browser, like a click in Explorer
     #[cfg(windows)]
     let child = quiet("rundll32.exe".as_ref()).args(["url.dll,FileProtocolHandler", &url]).spawn();
@@ -236,6 +292,13 @@ fn open_link(url: String) -> Result<(), String> {
 }
 
 fn main() {
+    // WebKitGTK's DMA-BUF renderer shows a blank window on some GPUs and in virtual machines.
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![load_usage, check_update, install_update, open_link])

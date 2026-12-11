@@ -4,6 +4,19 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.2.0] - 2026-12-11
+
+### Added
+
+- Linux version for x86_64 as an AppImage and a `.deb` package, with the system's own title bar and the same in-app updater
+  (an AppImage replaces itself; a `.deb` install asks for your password to update).
+- On Linux, Tokenkiln looks for Node.js in your `PATH` and in nvm, Volta, fnm, asdf and npm's user folder.
+
+### Changed
+
+- The "Windows and Linux builds" workflow replaces the Windows-only one; the release script signs all three platforms.
+- CI runs the tests on Ubuntu too.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added

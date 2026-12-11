@@ -1,6 +1,6 @@
 [package]
 name = "tokenkiln"
-version = "1.1.0"
+version = "1.2.0"
 description = "A small desktop app that shows what your AI coding agents spend, powered by Tokscale"
 license = "Apache-2.0"
 repository = "https://github.com/MitsuriKan255/tokenkiln"

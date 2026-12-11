@@ -5,6 +5,7 @@
 (function () {
   var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
   if (/win/i.test(p)) document.documentElement.classList.add('os-win');
+  else if (/linux/i.test(p) && !/android/i.test(navigator.userAgent)) document.documentElement.classList.add('os-linux');
 })();
 
 document.addEventListener('DOMContentLoaded', function () {

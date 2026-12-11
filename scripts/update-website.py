@@ -13,7 +13,12 @@ import sys
 
 version, folder = sys.argv[1], pathlib.Path(sys.argv[2])
 page = pathlib.Path(sys.argv[3] if len(sys.argv) > 3 else pathlib.Path(__file__).resolve().parent.parent / "website" / "index.html")
-files = {"mac": folder / f"Tokenkiln_{version}_aarch64.dmg", "win": folder / f"Tokenkiln_{version}_x64-setup.exe"}
+files = {
+    "mac": folder / f"Tokenkiln_{version}_aarch64.dmg",
+    "win": folder / f"Tokenkiln_{version}_x64-setup.exe",
+    "appimage": folder / f"Tokenkiln_{version}_amd64.AppImage",
+    "deb": folder / f"Tokenkiln_{version}_amd64.deb",
+}
 for f in files.values():
     if not f.is_file():
         sys.exit(f"Missing {f}")

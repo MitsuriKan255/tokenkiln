@@ -4,7 +4,7 @@
 
 ## Platform
 
-web (the marketing site in `website/`); the app itself is a Tauri desktop app for macOS and Windows.
+web (the marketing site in `website/`); the app itself is a Tauri desktop app for macOS, Windows and Linux.
 
 ## Stack
 

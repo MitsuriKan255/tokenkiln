@@ -147,6 +147,8 @@ h1 {
 .due .btn { padding: 10px 14px; font-size: 16px; }
 .dlrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .os-win .dlrow .mac { order: 2; }
+.dlrow .lin { grid-column: 1 / -1; min-height: 50px; }
+.os-linux .dlrow .lin { order: -1; }
 
 .btn {
   display: flex;
@@ -253,6 +255,8 @@ h3 { font-weight: 750; font-size: 18px; line-height: 1.25; }
 .file { border-top: 2px solid var(--ink); padding: 16px 0 22px; display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 8px 24px; }
 .file h3 { grid-column: 1; }
 .file .btn { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+.file .btns { grid-column: 2; grid-row: 1 / span 6; align-self: start; display: grid; gap: 10px; }
+.file .btns .btn { grid-column: auto; grid-row: auto; }
 .file p { color: var(--ink-2); font-size: 15px; }
 .sha { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
 .sha code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--muted); }
@@ -355,5 +359,5 @@ h3 { font-weight: 750; font-size: 18px; line-height: 1.25; }
   .meter .arw { display: none; }
   .meter tfoot tr { display: grid; }
   .file { grid-template-columns: minmax(0, 1fr); }
-  .file .btn { grid-column: 1; grid-row: auto; }
+  .file .btn, .file .btns { grid-column: 1; grid-row: auto; }
 }
