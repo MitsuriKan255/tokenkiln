@@ -256,7 +256,7 @@ Soft, nested radii that grow with the container: 7–10px on small controls (cop
 - **Shape:** gently rounded (12px), 48px tall in the hero and at least 52px elsewhere, 1px border.
 - **Default:** page ground, `line-2` border, ink label at 16px/620, one line only. In the hero it is "Other platforms", which jumps to the download section.
 - **Primary:** terracotta fill and border, white `on-accent` label in both themes.
-- **Hero download:** one primary button for the visitor's platform plus "Other platforms". Requirements never go inside a button: they sit below in muted 14px lines (version, OS, architecture; then "Free and open source · Needs Node.js 18 or later"). `site.js` adds `os-win` or `os-linux` to `<html>`, and CSS shows only that platform's button and line. Mac is the default when neither class is set, which is also the no-JavaScript state.
+- **Hero download:** one primary button for the visitor's platform plus "Other platforms". Requirements never go inside a button: they sit below in muted 14px lines (version, OS, architecture; then "Free and open source · Nothing else to install"). `site.js` adds `os-win` or `os-linux` to `<html>`, and CSS shows only that platform's button and line. Mac is the default when neither class is set, which is also the no-JavaScript state.
 - **Hover / Active:** default turns `bg-2` with a `muted` border; primary turns `accent-hover`. Active nudges down 1px. Transitions are 150ms ease-out on background, border and transform.
 
 ### Navigation

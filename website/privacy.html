@@ -57,12 +57,11 @@
       <p>Tokenkiln runs <a href="https://github.com/junhoyeo/tokscale">Tokscale</a> on your computer to read the usage logs that your AI coding agents already keep there, and shows the totals in its window.</p>
       <table>
         <tbody>
-          <tr><th scope="row">What it reads</th><td>The local logs of supported agents, such as Claude Code, Codex and OpenCode, through Tokscale with the <code>--offline</code> flag.</td></tr>
+          <tr><th scope="row">What it reads</th><td>The local logs of supported agents, such as Claude Code, Codex and OpenCode, through Tokscale with the <code>--offline</code> flag. Tokscale ships inside the app. If you use Antigravity, Tokscale first copies its usage from Antigravity's own servers on your computer (127.0.0.1); nothing goes online for that.</td></tr>
           <tr><th scope="row">What it keeps</th><td>Your settings and the last reading (totals per day, hour, agent and model), stored only on your computer so the window opens instantly. You can clear it in Settings → Data.</td></tr>
           <tr><th scope="row">What it never handles</th><td>Chat text, prompts, code, file paths and project names. Only aggregated numbers reach the interface.</td></tr>
           <tr><th scope="row">Network use</th><td>
             <ul>
-              <li><strong>npm.</strong> The app starts Tokscale with <code>npx</code>, which downloads the Tokscale package from the npm registry when it is not cached yet. npm receives the request like any package download.</li>
               <li><strong>Update check.</strong> The app asks GitHub for this project's <code>latest.json</code> file to see whether a new version exists, and downloads the update from GitHub if you choose to install it. You can turn the check off in Settings → Updates.</li>
               <li><strong>Links.</strong> Links in the app (GitHub, Ko-fi, Tokscale) open in your browser.</li>
             </ul>
@@ -85,12 +84,11 @@
         <li><strong>GitHub</strong> hosts the downloads, the source code and the issue tracker. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</li>
         <li><strong>Ko-fi</strong> handles tips if you choose to leave one. <a href="https://more.ko-fi.com/privacy">Ko-fi privacy policy</a>.</li>
         <li><strong>Cloudflare</strong> hosts this website. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</li>
-        <li><strong>npm</strong> serves the Tokscale package. <a href="https://docs.npmjs.com/policies/privacy">npm privacy policy</a>.</li>
       </ul>
       <p>The site asks your browser not to send the address of this page to those services.</p>
 
       <h2 id="rights">Your rights</h2>
-      <p>Because Tokenkiln and this website do not collect personal data about you, there is nothing held by the project to access, correct or delete. For data processed by GitHub, Ko-fi, Cloudflare or npm, use the rights described in their policies. If you are in the European Union, you can also complain to your data protection authority.</p>
+      <p>Because Tokenkiln and this website do not collect personal data about you, there is nothing held by the project to access, correct or delete. For data processed by GitHub, Ko-fi or Cloudflare, use the rights described in their policies. If you are in the European Union, you can also complain to your data protection authority.</p>
 
       <h2 id="changes">Changes and contact</h2>
       <p>If this policy changes, the new version will be published here with a new effective date, and the change will be visible in the project's public history on GitHub.</p>
