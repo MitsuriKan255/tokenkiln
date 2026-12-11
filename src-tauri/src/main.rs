@@ -12,21 +12,12 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, WindowEvent, Wry};
 use tauri_plugin_updater::UpdaterExt;
 
-/// The Tokscale release this version of Tokenkiln was tested with. A fixed version means a new
-/// npm release never runs on your computer before it has been checked here; bump it on purpose.
-const TOKSCALE: &str = "tokscale@4.25.0";
-
+/// Tokscale ships inside Tokenkiln, next to its own program (scripts/fetch_tokscale.py pins the
+/// exact release), so nothing is downloaded from npm and Node.js is not needed.
 #[cfg(not(windows))]
-const NPX: &str = "npx";
+const TOKSCALE: &str = "tokscale";
 #[cfg(windows)]
-const NPX: &str = "npx.cmd";
-
-#[cfg(target_os = "macos")]
-const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org or with Homebrew.";
-#[cfg(target_os = "linux")]
-const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org or your package manager, then open Tokenkiln again.";
-#[cfg(windows)]
-const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org and open Tokenkiln again.";
+const TOKSCALE: &str = "tokscale.exe";
 
 fn home() -> PathBuf {
     let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
@@ -35,102 +26,9 @@ fn home() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("/"))
 }
 
-/// "v22.11.0" → [22, 11, 0], so versions sort by number and not as text (v9 < v22).
-#[cfg(not(windows))]
-fn version_key(name: &str) -> Vec<u64> {
-    name.trim_start_matches('v')
-        .split('.')
-        .map(|p| p.parse().unwrap_or(0))
-        .collect()
-}
-
-/// Node versions installed with nvm, newest first.
-#[cfg(not(windows))]
-fn nvm_dirs() -> Vec<PathBuf> {
-    nvm_dirs_in(&home().join(".nvm/versions/node"))
-}
-
-#[cfg(not(windows))]
-fn nvm_dirs_in(root: &std::path::Path) -> Vec<PathBuf> {
-    let mut names: Vec<String> = std::fs::read_dir(root)
-        .map(|rd| {
-            rd.flatten()
-                .map(|e| e.file_name().to_string_lossy().into_owned())
-                .collect()
-        })
-        .unwrap_or_default();
-    names.sort_by_key(|n| std::cmp::Reverse(version_key(n)));
-    names
-        .into_iter()
-        .map(|n| root.join(n).join("bin"))
-        .collect()
-}
-
-/// Apps opened from Finder get a minimal PATH, so look for `npx`
-/// in the usual places (Homebrew, /usr/local and nvm).
-#[cfg(target_os = "macos")]
-fn search_dirs() -> Vec<PathBuf> {
-    let mut dirs: Vec<PathBuf> = vec![
-        "/opt/homebrew/bin".into(),
-        "/usr/local/bin".into(),
-        "/usr/bin".into(),
-        "/bin".into(),
-    ];
-    dirs.extend(nvm_dirs());
-    dirs
-}
-
-/// Apps opened from the desktop get the session PATH, not the one your shell
-/// profile sets up, so add the usual per-user Node.js installs too
-/// (nvm, Volta, fnm, asdf, npm's user prefix) and the system folders.
-#[cfg(target_os = "linux")]
-fn search_dirs() -> Vec<PathBuf> {
-    let h = home();
-    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
-        .map(|p| std::env::split_paths(&p).collect())
-        .unwrap_or_default();
-    dirs.extend(nvm_dirs());
-    for d in [
-        ".volta/bin",
-        ".local/share/fnm/aliases/default/bin",
-        ".asdf/shims",
-        ".local/bin",
-        ".npm-global/bin",
-    ] {
-        dirs.push(h.join(d));
-    }
-    for d in ["/usr/local/bin", "/usr/bin", "/bin", "/snap/bin"] {
-        dirs.push(d.into());
-    }
-    dirs
-}
-
-/// Windows apps get the full user PATH, but add the default Node.js
-/// install folders (installer, npm globals, nvm-windows) in case it is missing.
-#[cfg(windows)]
-fn search_dirs() -> Vec<PathBuf> {
-    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
-        .map(|p| std::env::split_paths(&p).collect())
-        .unwrap_or_default();
-    let var = |k: &str| std::env::var_os(k).map(PathBuf::from);
-    if let Some(p) = var("ProgramFiles") {
-        dirs.push(p.join("nodejs"));
-    }
-    if let Some(p) = var("APPDATA") {
-        dirs.push(p.join("npm"));
-    }
-    if let Some(p) = var("NVM_SYMLINK") {
-        dirs.push(p);
-    }
-    if let Some(p) = var("LOCALAPPDATA") {
-        dirs.push(p.join("Volta").join("bin"));
-    }
-    dirs
-}
-
 /// A command that never flashes a console window on Windows.
 /// On Linux it also drops the library paths an AppImage sets for itself,
-/// so system programs (Node.js, xdg-open) load their own libraries.
+/// so other programs (Tokscale, xdg-open) load their own libraries.
 fn quiet(program: &std::path::Path) -> Command {
     #[allow(unused_mut)]
     let mut cmd = Command::new(program);
@@ -162,19 +60,22 @@ fn quiet(program: &std::path::Path) -> Command {
     cmd
 }
 
+/// The Tokscale program bundled next to Tokenkiln's own (Contents/MacOS on macOS, the install
+/// folder on Windows, usr/bin in the AppImage and the .deb).
+fn tokscale_path() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let path = exe.with_file_name(TOKSCALE);
+    if path.is_file() {
+        Ok(path)
+    } else {
+        Err("Tokscale is missing from this copy of Tokenkiln. Install Tokenkiln again.".into())
+    }
+}
+
 fn tokscale(args: &[&str]) -> Result<Value, String> {
-    let dirs = search_dirs();
-    let npx = dirs
-        .iter()
-        .map(|d| d.join(NPX))
-        .find(|p| p.is_file())
-        .ok_or(NO_NODE)?;
-    let path = std::env::join_paths(&dirs).map_err(|e| e.to_string())?;
-    let out = quiet(&npx)
-        .args(["--yes", TOKSCALE])
+    let out = quiet(&tokscale_path()?)
         .args(args)
         .args(["--offline", "--no-spinner"])
-        .env("PATH", path)
         .current_dir(home())
         .output()
         .map_err(|e| format!("Could not run Tokscale: {e}"))?;
@@ -251,7 +152,28 @@ fn build(graph: &Value, hourly: &Value) -> Value {
     })
 }
 
+/// Antigravity keeps its usage inside its running language servers, so Tokscale copies it into
+/// its own cache first. It only talks to those servers on 127.0.0.1, and only runs for people
+/// who use Antigravity (the folders below in ~/.gemini are where Tokscale looks for its data).
+/// Antigravity has to be open for new usage to be copied; what was copied before stays.
+fn sync_antigravity() {
+    let gemini = home().join(".gemini");
+    let uses_antigravity = ["antigravity", "antigravity-ide", "antigravity-backup"]
+        .iter()
+        .any(|d| gemini.join(d).is_dir());
+    if !uses_antigravity {
+        return;
+    }
+    if let Ok(path) = tokscale_path() {
+        let _ = quiet(&path)
+            .args(["antigravity", "sync", "--no-spinner"])
+            .current_dir(home())
+            .output();
+    }
+}
+
 fn read_all() -> Result<Value, String> {
+    sync_antigravity();
     // both reads at once: it takes as long as the slower one
     let (graph, hourly) = std::thread::scope(|sc| {
         let g = sc.spawn(|| tokscale(&["graph"]));
@@ -599,45 +521,6 @@ mod tests {
         assert_eq!(out["hours"][0]["cost"], 1.2346);
         assert_eq!(out["hours"][0]["clients"][0], "claude");
         assert_eq!(out["range"]["start"], "2026-12-01");
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn nvm_versions_sort_by_number_newest_first() {
-        assert!(version_key("v22.1.0") > version_key("v9.11.2"));
-        assert!(version_key("v20.10.0") > version_key("v20.9.0"));
-        let root = std::env::temp_dir().join(format!("tokenkiln-nvm-{}", std::process::id()));
-        for v in ["v9.11.2", "v22.1.0", "v18.20.4", "v20.10.0"] {
-            std::fs::create_dir_all(root.join(v).join("bin")).unwrap();
-        }
-        let got: Vec<String> = nvm_dirs_in(&root)
-            .iter()
-            .map(|p| {
-                p.parent()
-                    .unwrap()
-                    .file_name()
-                    .unwrap()
-                    .to_string_lossy()
-                    .into_owned()
-            })
-            .collect();
-        std::fs::remove_dir_all(&root).unwrap();
-        assert_eq!(got, ["v22.1.0", "v20.10.0", "v18.20.4", "v9.11.2"]);
-        assert!(
-            nvm_dirs_in(&root).is_empty(),
-            "a missing nvm folder is not an error"
-        );
-    }
-
-    #[test]
-    fn tokscale_version_is_pinned() {
-        let v = TOKSCALE.strip_prefix("tokscale@").expect("package name");
-        assert_eq!(
-            v.split('.').count(),
-            3,
-            "an exact x.y.z version, not a tag like latest"
-        );
-        assert!(v.split('.').all(|p| p.parse::<u32>().is_ok()));
     }
 
     #[test]

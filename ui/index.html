@@ -332,7 +332,9 @@ const todayS = () => ymd(new Date());
 const AGENT = { claude: ['Claude Code', '#e8825f'], codex: ['Codex', '#5b9bff'], opencode: ['OpenCode', '#3ecf8e'], gemini: ['Gemini CLI', '#e5b84b'], cursor: ['Cursor', '#b4b4ba'], amp: ['Amp', '#d77de0'] };
 const EXTRA = ['#e5b84b', '#d77de0', '#5fd0d6', '#b4b4ba'];
 const extraCol = {};
-const agentName = c => AGENT[c]?.[0] || c.charAt(0).toUpperCase() + c.slice(1);
+// The names Tokscale 4.25.0 gives the other apps it reads; an app added later shows its id
+const NAMES = { droid: 'Droid', openclaw: 'OpenClaw', pi: 'Pi', kimi: 'Kimi CLI', qwen: 'Qwen CLI', roocode: 'Roo Code', kilocode: 'Kilo Code', mux: 'Mux', kilo: 'Kilo CLI', crush: 'Crush', hermes: 'Hermes Agent', copilot: 'Copilot CLI', goose: 'Goose', codebuff: 'Codebuff', antigravity: 'Antigravity', zed: 'Zed Agent', kiro: 'Kiro', trae: 'Trae', warp: 'Warp', cline: 'Cline', gjc: 'Gajae-Code', grok: 'Grok Build', jcode: 'Jcode', commandcode: 'Command Code', micode: 'MiMo Code', 'antigravity-cli': 'Antigravity CLI', junie: 'Junie', zcode: 'ZCode', opencodereview: 'OpenCodeReview', codebuddy: 'CodeBuddy', workbuddy: 'WorkBuddy', 'devin-cli': 'Devin CLI', 'devin-desktop': 'Devin Desktop', senpi: 'Senpi', augment: 'Augment Code', kimchi: 'Kimchi', reasonix: 'Reasonix', 'prime-agent': 'Prime Agent', freebuff: 'Freebuff', cherrystudio: 'Cherry Studio', dsh: 'DeepSeek Harness', mcode: 'MiniMax Code', fx: 'Fx', omp: 'Oh My Pi', lmstudio: 'LM Studio', unsloth: 'Unsloth', hindsight: 'Hindsight', 'micode-desktop': 'Xiaomi MiMo AI', muse: 'Muse Code', 'antigravity-extension': 'Antigravity Extension', aside: 'Aside', vibe: 'Mistral Vibe', proma: 'Proma', bb: 'BB', qoder: 'Qoder', capy: 'Capy', raven: 'Raven', empryo: 'Empryo', 'devin-cloud': 'Devin Cloud', 'factory-cloud': 'Factory Cloud' };
+const agentName = c => AGENT[c]?.[0] || NAMES[c] || c.charAt(0).toUpperCase() + c.slice(1);
 const agentCol = c => AGENT[c]?.[1] || (extraCol[c] ??= EXTRA[Object.keys(extraCol).length % EXTRA.length]);
 function modelName(id) {
   const parts = id.replace(/^claude-/, '').replace(/-\d{8}$/, '').split('-'), out = [];

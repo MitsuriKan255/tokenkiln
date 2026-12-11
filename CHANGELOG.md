@@ -4,6 +4,21 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.4.0] - 2026-12-11
+
+### Changed
+
+- Node.js is no longer needed. Tokscale now ships inside Tokenkiln (the same tested 4.25.0), so the app works
+  as soon as it is installed, reads your usage without going online and never downloads anything from npm.
+  On Windows it also brings the Microsoft C++ runtime Tokscale needs, so a fresh PC works too.
+- Every app Tokscale reads now shows by its proper name (Antigravity, Gemini CLI, Copilot CLI, Kilo Code, Zed Agent and
+  about 60 more) instead of its internal id.
+
+### Added
+
+- Antigravity usage: if you use Antigravity, Tokenkiln asks Tokscale to copy it from Antigravity's local servers
+  before each reading. This only talks to Antigravity on your own computer.
+
 ## [1.3.0] - 2026-12-11
 
 ### Added

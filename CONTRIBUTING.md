@@ -10,9 +10,10 @@ Thanks for wanting to help! Tokenkiln is small on purpose, so the best contribut
 
 ## Setting up
 
-You need Rust (stable), the Tauri CLI 2 (`cargo install tauri-cli --version "^2"`) and Node.js.
+You need Rust (stable), the Tauri CLI 2 (`cargo install tauri-cli --version "^2"`) and Python 3.
 
 ```bash
+python3 scripts/fetch_tokscale.py   # once: puts the Tokscale program the app bundles in src-tauri/binaries
 cd src-tauri
 cargo tauri dev   # the app with your real usage
 cargo test        # Rust tests

@@ -13,3 +13,6 @@
 
 # Impeccable decision sketches (local only)
 /.impeccable/decision/
+
+# Tokscale and the Windows C++ runtime, fetched by scripts/fetch_tokscale.py
+/src-tauri/binaries/

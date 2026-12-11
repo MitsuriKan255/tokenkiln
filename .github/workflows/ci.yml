@@ -25,6 +25,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+      - name: Fetch the Tokscale program the app bundles
+        shell: bash
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} scripts/fetch_tokscale.py
       - name: Check formatting
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - name: Lint

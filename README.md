@@ -106,22 +106,20 @@ An AppImage replaces itself; a `.deb` install asks for your password to update.
   Windows 10 or 11, 64-bit (it uses the Microsoft Edge WebView2 runtime, which both versions already include),
   or a 64-bit Linux desktop (x86_64 or ARM64) with WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 38 or newer).
   The menu bar option needs `libayatana-appindicator3` on Linux; the `.deb` installs it.
-- [Node.js](https://nodejs.org) 18 or later, because Tokenkiln runs Tokscale with `npx`.
-  On macOS, Tokenkiln finds Node from Homebrew, `/usr/local` and nvm. On Windows it uses your `PATH`
-  and also looks in the Node.js install folder, npm's global folder, nvm-windows and Volta. On Linux it uses your `PATH`
-  plus nvm, Volta, fnm, asdf, `~/.local/bin` and npm's user folder.
-- At least one agent that Tokscale can read, such as Claude Code, Codex or OpenCode.
+- At least one agent that Tokscale can read, such as Claude Code, Codex, OpenCode, Gemini CLI or Antigravity.
+  Nothing else: Tokscale ships inside Tokenkiln, so you don't need Node.js.
 
 ## How it works
 
 ```
 Tokenkiln (Tauri window)
    └─ Rust command load_usage
-        ├─ npx tokscale@4.25.0 graph --offline        → cost and tokens per day, per agent and model
-        └─ npx tokscale@4.25.0 hourly --json --offline → cost per hour
+        ├─ tokscale antigravity sync            → only if you use Antigravity: copies its usage from its local servers
+        ├─ tokscale graph --offline             → cost and tokens per day, per agent and model
+        └─ tokscale hourly --json --offline     → cost per hour
 ```
 
-Both reads run in parallel. Only aggregated numbers reach the interface: no file paths, project names or chat text.
+Tokscale 4.25.0 ships inside the app, next to Tokenkiln's own program. Both reads run in parallel. Only aggregated numbers reach the interface: no file paths, project names or chat text.
 The last reading is kept on your computer so the window opens instantly, then refreshes in the background.
 
 Costs are **estimates at API list prices** from Tokscale. If you use a subscription plan, they show what the same
@@ -129,22 +127,22 @@ usage would cost through the API, not what you pay.
 
 ### Privacy and network use
 
-Tokenkiln has no telemetry and no account. It only uses the network for:
-
-- `npx`, which downloads Tokscale from npm the first time. Tokenkiln asks for one exact version, the one it was tested
-  with (see `TOKSCALE` in `src-tauri/src/main.rs`), so a new npm release never runs on your computer unchecked;
-- the update check, which reads `latest.json` from this repository's GitHub Releases (you can turn it off in Settings).
+Tokenkiln has no telemetry and no account. It only uses the network for the update check, which reads `latest.json`
+from this repository's GitHub Releases (you can turn it off in Settings). Reading your usage happens offline; the
+Antigravity step only talks to Antigravity's own servers on your computer (127.0.0.1).
 
 ## Build from source
 
-You need [Rust](https://rustup.rs) (stable), the Tauri CLI 2 and Node.js.
+You need [Rust](https://rustup.rs) (stable), the Tauri CLI 2 and Python 3.
 On Linux you also need the WebKitGTK development files; on Debian and Ubuntu:
 `sudo apt install libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev`.
 
 ```bash
 cargo install tauri-cli --version "^2"
 git clone https://github.com/MitsuriKan255/tokenkiln.git
-cd tokenkiln/src-tauri
+cd tokenkiln
+python3 scripts/fetch_tokscale.py   # puts Tokscale in src-tauri/binaries; the build needs it
+cd src-tauri
 cargo tauri dev      # run with live reload
 cargo tauri build    # build Tokenkiln.app and the .dmg, the Windows installer, or the AppImage and .deb
 cargo test           # run the tests
@@ -212,7 +210,7 @@ Releases are signed with the updater key, which stays on the maintainer's Mac (b
 `~/.tauri/tokenkiln.key`) and never goes to GitHub:
 
 1. Bump `version` in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. To move to a newer Tokscale, change
-   `TOKSCALE` in `src-tauri/src/main.rs` after trying it with your own data.
+   `VERSION` and the hashes in `scripts/fetch_tokscale.py` after trying it with your own data.
 2. Add a section for it to [CHANGELOG.md](CHANGELOG.md), then commit and push to `main`.
 3. Run `scripts/release.sh`. It starts the **Release builds** workflow on GitHub (macOS universal, Windows, Linux x86_64
    and ARM64), downloads and signs every package here, writes `latest.json` and publishes the GitHub release.

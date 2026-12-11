@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Fetch the Tokscale program for both Mac architectures
+        run: python3 scripts/fetch_tokscale.py universal-apple-darwin
       - name: Build the universal app (Apple Silicon and Intel)
         run: npx --yes @tauri-apps/cli@2.13.0 build --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - name: Collect the .dmg and the updater archive
@@ -30,6 +32,7 @@ jobs:
           # the same archive Tauri makes for the updater; it gets signed on the maintainer's Mac
           COPYFILE_DISABLE=1 tar -czf out/Tokenkiln.app.tar.gz -C "$B/macos" Tokenkiln.app
           lipo -archs "$B/macos/Tokenkiln.app/Contents/MacOS/tokenkiln"
+          lipo -archs "$B/macos/Tokenkiln.app/Contents/MacOS/tokscale"
           ls -l out
       - uses: actions/upload-artifact@v4
         with:
@@ -49,6 +52,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Fetch the Tokscale program and the C++ runtime it needs
+        shell: bash
+        run: python scripts/fetch_tokscale.py
       - name: Build the installer
         shell: bash
         run: npx --yes @tauri-apps/cli@2.13.0 build --config '{"bundle":{"createUpdaterArtifacts":false}}'
@@ -85,6 +91,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Fetch the Tokscale program
+        run: python3 scripts/fetch_tokscale.py
       - name: Build the AppImage and the .deb
         run: npx --yes @tauri-apps/cli@2.13.0 build --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - name: Collect the packages
