@@ -20,7 +20,7 @@ Tokenkiln is a small desktop app that shows what your AI coding agents spend: to
 
 ## Positioning
 
-A native window over Tokscale's numbers: no terminal, no account, no telemetry, nothing leaves the computer except the update check against GitHub Releases. Open source under Apache-2.0.
+A native window over Tokscale's numbers: no terminal, no account, no telemetry, nothing leaves the computer except the update check against GitHub Releases and, for Codex users, the account-usage request their own Codex makes to OpenAI (Settings can turn off both). Open source under Apache-2.0.
 
 ## Operating Context
 
@@ -33,7 +33,7 @@ A native window over Tokscale's numbers: no terminal, no account, no telemetry, 
 
 - Periods: today, last 7 days, last 30 days, this month, all time, compared with the previous period.
 - Breakdown by agent and model; stacked daily/hourly chart; weekday × hour "When you spend" map.
-- Settings: start-up period, auto refresh, appearance, currency with own exchange rate, cents, week start, update checks.
+- Settings: start-up period, auto refresh, appearance, currency with own exchange rate, cents, week start, update checks, Codex cloud usage.
 - Signed in-app updater (minisign) against GitHub Releases.
 - Today's spend in the menu bar or system tray, and CSV export of every day, agent and model.
 

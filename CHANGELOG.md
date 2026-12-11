@@ -4,6 +4,17 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.4.1] - 2026-12-11
+
+### Added
+
+- Codex cloud usage. Codex work done in the cloud, or on another computer, is not in your local logs, so it
+  was missing. If Codex is installed, Tokenkiln now asks your own Codex for your account's tokens per day and
+  shows what the local logs lack as "Codex cloud", in tokens and without a price (the account does not say
+  which model). It finds Codex inside the ChatGPT app on macOS, the Codex app from the Microsoft Store on
+  Windows, or on your PATH. This goes over the internet through Codex and your sign-in, at most every
+  15 minutes, and you can turn it off in Settings → Data.
+
 ## [1.4.0] - 2026-12-11
 
 ### Changed

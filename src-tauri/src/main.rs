@@ -3,7 +3,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde_json::{json, Map, Value};
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -111,9 +112,22 @@ fn round4(x: f64) -> f64 {
     (x * 10000.0).round() / 10000.0
 }
 
+/// Tokens Tokscale found in local Codex logs for one day.
+fn local_codex_tokens(day: &Value) -> i64 {
+    arr(day, "clients")
+        .iter()
+        .filter(|cl| s(cl, "client") == "codex")
+        .filter_map(|cl| cl.get("tokens").and_then(Value::as_object))
+        .flat_map(|t| t.values())
+        .filter_map(Value::as_f64)
+        .sum::<f64>() as i64
+}
+
 /// Days with cost per "client:model", plus hourly cost for the today view.
-fn build(graph: &Value, hourly: &Value) -> Value {
-    let days: Vec<Value> = arr(graph, "contributions")
+/// `cloud` holds Codex account tokens per day; what local logs lack shows up as `cloud.codex`.
+fn build(graph: &Value, hourly: &Value, cloud: Option<&BTreeMap<String, i64>>) -> Value {
+    let contributions = arr(graph, "contributions");
+    let mut days: Vec<Value> = contributions
         .iter()
         .map(|c| {
             let mut by_model = Map::new();
@@ -130,6 +144,25 @@ fn build(graph: &Value, hourly: &Value) -> Value {
             })
         })
         .collect();
+    if let Some(cloud) = cloud {
+        for (date, &total) in cloud {
+            match contributions.iter().position(|c| s(c, "date") == date) {
+                Some(i) => {
+                    let extra = total - local_codex_tokens(&contributions[i]);
+                    if extra > 0 {
+                        days[i]["cloud"] = json!({ "codex": extra });
+                        days[i]["tokens"] = json!(int(&days[i], "tokens") + extra);
+                    }
+                }
+                None if total > 0 => days.push(json!({
+                    "date": date, "cost": 0, "tokens": total, "messages": 0,
+                    "activeMs": 0, "byModel": {}, "cloud": { "codex": total },
+                })),
+                None => {}
+            }
+        }
+        days.sort_by(|a, b| s(a, "date").cmp(s(b, "date")));
+    }
     let hours: Vec<Value> = arr(hourly, "entries")
         .iter()
         .map(|h| {
@@ -172,29 +205,218 @@ fn sync_antigravity() {
     }
 }
 
-fn read_all() -> Result<Value, String> {
+/* ---------- Codex account usage (cloud work) ---------- */
+
+/// Files and folders where Codex may live, per OS.
+fn codex_name() -> &'static str {
+    if cfg!(windows) {
+        "codex.exe"
+    } else {
+        "codex"
+    }
+}
+
+fn codex_app_files() -> Vec<PathBuf> {
+    if cfg!(target_os = "macos") {
+        let bundle = "ChatGPT.app/Contents/Resources/codex-cli/bin/codex";
+        vec![
+            PathBuf::from("/Applications").join(bundle),
+            home().join("Applications").join(bundle),
+            PathBuf::from("/Applications/Codex.app/Contents/Resources/codex"),
+        ]
+    } else {
+        Vec::new()
+    }
+}
+
+/// Extra folders after PATH (GUI apps on macOS get a minimal PATH).
+fn codex_extra_dirs() -> Vec<PathBuf> {
+    if cfg!(target_os = "macos") {
+        vec![
+            PathBuf::from("/opt/homebrew/bin"),
+            PathBuf::from("/usr/local/bin"),
+            home().join(".local/bin"),
+        ]
+    } else if cfg!(target_os = "linux") {
+        vec![home().join(".local/bin"), PathBuf::from("/usr/local/bin")]
+    } else {
+        Vec::new()
+    }
+}
+
+fn find_in_dirs(dirs: &[PathBuf], name: &str) -> Option<PathBuf> {
+    dirs.iter().map(|d| d.join(name)).find(|p| p.is_file())
+}
+
+/// The Codex CLI of the Microsoft Store app (app\Codex.exe is only the GUI launcher).
+#[cfg(windows)]
+fn store_codex() -> Option<PathBuf> {
+    let out = quiet(Path::new("powershell.exe"))
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "(Get-AppxPackage -Name OpenAI.Codex).InstallLocation",
+        ])
+        .output()
+        .ok()?;
+    let dir = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if dir.is_empty() {
+        return None;
+    }
+    Some(PathBuf::from(dir).join(r"app\resources\codex.exe")).filter(|p| p.is_file())
+}
+#[cfg(not(windows))]
+fn store_codex() -> Option<PathBuf> {
+    None
+}
+
+fn find_codex() -> Option<PathBuf> {
+    if let Some(p) = codex_app_files().into_iter().find(|p| p.is_file()) {
+        return Some(p);
+    }
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_default();
+    dirs.extend(codex_extra_dirs());
+    find_in_dirs(&dirs, codex_name()).or_else(store_codex)
+}
+
+/// Codex tokens per day for the whole account, including work done in the cloud.
+/// This goes over the internet through the user's own Codex and its sign-in, and is only called
+/// when the Codex cloud setting is on.
+fn codex_account() -> Result<BTreeMap<String, i64>, String> {
+    let codex = find_codex().ok_or("Codex was not found on this computer.")?;
+    let mut paths: Vec<PathBuf> = codex.parent().map(Path::to_path_buf).into_iter().collect();
+    if let Some(p) = std::env::var_os("PATH") {
+        paths.extend(std::env::split_paths(&p));
+    }
+    let path = std::env::join_paths(paths).map_err(|e| e.to_string())?;
+    let out = quiet(&tokscale_path()?)
+        .args(["codex", "activity", "--json", "--no-spinner"])
+        .current_dir(home())
+        .env("PATH", path)
+        .output()
+        .map_err(|e| format!("Could not run Tokscale: {e}"))?;
+    let v: Value = serde_json::from_slice(&out.stdout)
+        .map_err(|_| "Codex account usage is not available right now.".to_string())?;
+    let a = v.get("codexAccountActivity").unwrap_or(&Value::Null);
+    if s(a, "status") != "available" {
+        let msg = s(a, "message");
+        return Err(if msg.is_empty() { s(a, "status") } else { msg }.to_string());
+    }
+    Ok(arr(a, "dailyUsageBuckets")
+        .iter()
+        .filter(|b| int(b, "tokens") > 0)
+        .map(|b| (s(b, "startDate").to_string(), int(b, "tokens")))
+        .collect())
+}
+
+const CACHE_MS: u64 = 15 * 60 * 1000;
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn cache_is_fresh(fetched_ms: u64, now_ms: u64) -> bool {
+    fetched_ms <= now_ms && now_ms - fetched_ms < CACHE_MS
+}
+
+fn read_cache(path: &Path) -> Option<(u64, BTreeMap<String, i64>)> {
+    let v: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    let days = v
+        .get("days")?
+        .as_object()?
+        .iter()
+        .filter_map(|(k, x)| Some((k.clone(), x.as_i64()?)))
+        .collect();
+    Some((v.get("fetched")?.as_u64()?, days))
+}
+
+fn write_cache(path: &Path, fetched: u64, days: &BTreeMap<String, i64>) {
+    let _ = std::fs::write(
+        path,
+        json!({ "fetched": fetched, "days": days }).to_string(),
+    );
+}
+
+/// Account tokens plus a status for the UI. The network is touched at most every 15 minutes,
+/// and when it fails the last numbers stay.
+fn codex_cloud(cache: Option<PathBuf>) -> (Option<BTreeMap<String, i64>>, Value) {
+    let old = cache.as_deref().and_then(read_cache);
+    let now = now_ms();
+    if let Some((fetched, days)) = &old {
+        if cache_is_fresh(*fetched, now) {
+            let status = json!({ "state": "ok", "fetched": fetched, "message": null });
+            return (Some(days.clone()), status);
+        }
+    }
+    match codex_account() {
+        Ok(days) => {
+            if let Some(p) = &cache {
+                write_cache(p, now, &days);
+            }
+            let status = json!({ "state": "ok", "fetched": now, "message": null });
+            (Some(days), status)
+        }
+        Err(message) => match old {
+            Some((fetched, days)) => {
+                let status = json!({ "state": "stale", "fetched": fetched, "message": message });
+                (Some(days), status)
+            }
+            None => (
+                None,
+                json!({ "state": "error", "fetched": null, "message": message }),
+            ),
+        },
+    }
+}
+
+fn read_all(codex: bool, cache: Option<PathBuf>) -> Result<Value, String> {
     sync_antigravity();
-    // both reads at once: it takes as long as the slower one
-    let (graph, hourly) = std::thread::scope(|sc| {
+    // all reads at once: it takes as long as the slowest one
+    let (graph, hourly, cloud) = std::thread::scope(|sc| {
         let g = sc.spawn(|| tokscale(&["graph"]));
         let h = sc.spawn(|| tokscale(&["hourly", "--json"]));
+        let c = sc.spawn(|| {
+            if codex {
+                codex_cloud(cache)
+            } else {
+                (None, json!({ "state": "off" }))
+            }
+        });
         (
             g.join()
                 .unwrap_or_else(|_| Err("reader thread crashed".into())),
             h.join()
                 .unwrap_or_else(|_| Err("reader thread crashed".into())),
+            c.join()
+                .unwrap_or_else(|_| (None, json!({ "state": "error", "fetched": null, "message": "reader thread crashed" }))),
         )
     });
-    let graph = graph?;
-    if arr(&graph, "contributions").is_empty() {
+    let (graph, hourly) = (graph?, hourly?);
+    let mut out = build(&graph, &hourly, cloud.0.as_ref());
+    if arr(&out, "days").is_empty() {
         return Err("Tokscale found no recorded usage yet.".into());
     }
-    Ok(build(&graph, &hourly?))
+    out["codexCloud"] = cloud.1;
+    Ok(out)
 }
 
 #[tauri::command]
-async fn load_usage() -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(read_all)
+async fn load_usage(app: AppHandle, codex_cloud: Option<bool>) -> Result<Value, String> {
+    let codex = codex_cloud.unwrap_or(false);
+    let cache = codex
+        .then(|| app.path().app_cache_dir().ok())
+        .flatten()
+        .and_then(|d| {
+            std::fs::create_dir_all(&d).ok()?;
+            Some(d.join("codex-account.json"))
+        });
+    tauri::async_runtime::spawn_blocking(move || read_all(codex, cache))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -514,13 +736,78 @@ mod tests {
             "contributions":[{"date":"2026-12-01","totals":{"tokens":20,"cost":3.0,"messages":5},"activeTimeMs":60000,
               "clients":[{"client":"claude","modelId":"m1","cost":1.0},{"client":"codex","modelId":"m2","cost":1.5},{"client":"codex","modelId":"m2","cost":0.5}]}]});
         let hourly = json!({"entries":[{"hour":"2026-12-01 10:00","cost":1.23456,"messageCount":4,"clients":["claude"]}]});
-        let out = build(&graph, &hourly);
+        let out = build(&graph, &hourly, None);
         assert_eq!(out["days"][0]["byModel"]["codex:m2"], 2.0);
         assert_eq!(out["days"][0]["byModel"]["claude:m1"], 1.0);
         assert_eq!(out["days"][0]["activeMs"], 60000);
         assert_eq!(out["hours"][0]["cost"], 1.2346);
         assert_eq!(out["hours"][0]["clients"][0], "claude");
         assert_eq!(out["range"]["start"], "2026-12-01");
+    }
+
+    fn cloud_graph() -> Value {
+        json!({"contributions":[
+            {"date":"2026-12-01","totals":{"tokens":500,"cost":1.0,"messages":2},"activeTimeMs":0,
+             "clients":[{"client":"codex","modelId":"m","cost":1.0,
+               "tokens":{"input":40,"output":30,"cacheRead":20,"cacheWrite":5,"reasoning":5}},
+              {"client":"claude","modelId":"c","cost":0.0,"tokens":{"input":999}}]},
+            {"date":"2026-12-02","totals":{"tokens":200,"cost":1.0,"messages":2},"activeTimeMs":0,
+             "clients":[{"client":"codex","modelId":"m","cost":1.0,"tokens":{"input":100}}]}]})
+    }
+
+    #[test]
+    fn build_merges_codex_account_tokens() {
+        let cloud = BTreeMap::from([
+            ("2026-12-01".to_string(), 150),
+            ("2026-12-02".to_string(), 80),
+            ("2026-11-30".to_string(), 7),
+        ]);
+        let out = build(&cloud_graph(), &json!({}), Some(&cloud));
+        let d = out["days"].as_array().unwrap();
+        assert_eq!(d.len(), 3);
+        assert_eq!(d[0]["date"], "2026-11-30");
+        assert_eq!(d[0]["cost"], 0);
+        assert_eq!(d[0]["tokens"], 7);
+        assert_eq!(d[0]["cloud"]["codex"], 7);
+        assert_eq!(d[1]["cloud"]["codex"], 50);
+        assert_eq!(d[1]["tokens"], 550);
+        assert!(d[2].get("cloud").is_none());
+        assert_eq!(d[2]["tokens"], 200);
+    }
+
+    #[test]
+    fn find_in_dirs_checks_each_dir() {
+        let base = std::env::temp_dir().join(format!("tokenkiln-test-{}", std::process::id()));
+        let (a, b) = (base.join("a"), base.join("b"));
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        std::fs::write(b.join("codex"), "x").unwrap();
+        let dirs = [a.clone(), b.clone()];
+        assert_eq!(find_in_dirs(&dirs, "codex"), Some(b.join("codex")));
+        assert_eq!(find_in_dirs(&dirs, "missing"), None);
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn cache_freshness_and_use() {
+        assert!(cache_is_fresh(1_000, 1_000));
+        assert!(cache_is_fresh(1_000, 1_000 + CACHE_MS - 1));
+        assert!(!cache_is_fresh(1_000, 1_000 + CACHE_MS));
+        assert!(!cache_is_fresh(2_000, 1_000));
+        let dir = std::env::temp_dir().join(format!("tokenkiln-cache-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("codex-account.json");
+        let now = now_ms();
+        write_cache(
+            &file,
+            now,
+            &BTreeMap::from([("2026-12-01".to_string(), 42)]),
+        );
+        let (days, status) = codex_cloud(Some(file));
+        assert_eq!(days.unwrap()["2026-12-01"], 42);
+        assert_eq!(status["state"], "ok");
+        assert_eq!(status["fetched"], now);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

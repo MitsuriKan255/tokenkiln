@@ -127,9 +127,16 @@ usage would cost through the API, not what you pay.
 
 ### Privacy and network use
 
-Tokenkiln has no telemetry and no account. It only uses the network for the update check, which reads `latest.json`
-from this repository's GitHub Releases (you can turn it off in Settings). Reading your usage happens offline; the
-Antigravity step only talks to Antigravity's own servers on your computer (127.0.0.1).
+Tokenkiln has no telemetry and no account. It uses the network for two things, and you can turn off either in
+Settings:
+
+- The update check, which reads `latest.json` from this repository's GitHub Releases.
+- Codex cloud usage. If Codex is installed, Tokenkiln asks your own Codex for your account's daily token usage, so
+  cloud tasks and work on other computers show up as "Codex cloud". Codex asks OpenAI with your own sign-in, at most
+  every 15 minutes. Only the tokens per day come back; the account does not say which model, so they have no price.
+
+Reading the local logs happens offline; the Antigravity step only talks to Antigravity's own servers on your computer
+(127.0.0.1).
 
 ## Build from source
 

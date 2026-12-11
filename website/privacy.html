@@ -57,12 +57,13 @@
       <p>Tokenkiln runs <a href="https://github.com/junhoyeo/tokscale">Tokscale</a> on your computer to read the usage logs that your AI coding agents already keep there, and shows the totals in its window.</p>
       <table>
         <tbody>
-          <tr><th scope="row">What it reads</th><td>The local logs of supported agents, such as Claude Code, Codex and OpenCode, through Tokscale with the <code>--offline</code> flag. Tokscale ships inside the app. If you use Antigravity, Tokscale first copies its usage from Antigravity's own servers on your computer (127.0.0.1); nothing goes online for that.</td></tr>
+          <tr><th scope="row">What it reads</th><td>The local logs of supported agents, such as Claude Code, Codex and OpenCode, through Tokscale with the <code>--offline</code> flag. Tokscale ships inside the app. If you use Antigravity, Tokscale first copies its usage from Antigravity's own servers on your computer (127.0.0.1); nothing goes online for that. If you use Codex, it can also ask your own Codex for your account's tokens per day (see Network use).</td></tr>
           <tr><th scope="row">What it keeps</th><td>Your settings and the last reading (totals per day, hour, agent and model), stored only on your computer so the window opens instantly. You can clear it in Settings → Data.</td></tr>
           <tr><th scope="row">What it never handles</th><td>Chat text, prompts, code, file paths and project names. Only aggregated numbers reach the interface.</td></tr>
           <tr><th scope="row">Network use</th><td>
             <ul>
               <li><strong>Update check.</strong> The app asks GitHub for this project's <code>latest.json</code> file to see whether a new version exists, and downloads the update from GitHub if you choose to install it. You can turn the check off in Settings → Updates.</li>
+              <li><strong>Codex cloud usage.</strong> If Codex is installed, the app asks your own Codex for your account's tokens per day, so cloud tasks and other computers show up. Codex makes that request to OpenAI with your own sign-in, at most every 15 minutes. Tokenkiln sends nothing of its own and keeps only the totals per day. You can turn it off in Settings → Data.</li>
               <li><strong>Links.</strong> Links in the app (GitHub, Ko-fi, Tokscale) open in your browser.</li>
             </ul>
           </td></tr>
@@ -83,6 +84,7 @@
       <ul>
         <li><strong>GitHub</strong> hosts the downloads, the source code and the issue tracker. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</li>
         <li><strong>Ko-fi</strong> handles tips if you choose to leave one. <a href="https://more.ko-fi.com/privacy">Ko-fi privacy policy</a>.</li>
+        <li><strong>OpenAI</strong> answers your own Codex when the app asks for your Codex account usage. <a href="https://openai.com/policies/privacy-policy/">OpenAI privacy policy</a>.</li>
         <li><strong>Cloudflare</strong> hosts this website. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</li>
       </ul>
       <p>The site asks your browser not to send the address of this page to those services.</p>
