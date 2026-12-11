@@ -20,7 +20,8 @@ for size in 1120,760 900,620; do
   "$CHROME" --headless=new --no-sandbox --disable-gpu --user-data-dir="$TMP/profile" \
     --window-size="$size" --virtual-time-budget=8000 --enable-logging=stderr --v=0 \
     --dump-dom "http://127.0.0.1:$PORT/ui/index.html" >"$TMP/dom.html" 2>"$TMP/log.txt" || true
-  if ! grep -q 'id="heroLabel"' "$TMP/dom.html" || grep -q 'Could not read your usage' "$TMP/dom.html"; then
+  # the page's own script holds the same markup as templates, so look for text only rendering adds
+  if ! grep -qE 'id="heroLabel">Spent (in|today)' "$TMP/dom.html"; then
     echo "FAIL $size: the dashboard did not draw" >&2; status=1
   fi
   if grep -E 'CONSOLE.*(Uncaught|Error)' "$TMP/log.txt" >&2; then
