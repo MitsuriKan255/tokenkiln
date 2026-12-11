@@ -10,3 +10,6 @@
 *.key
 *.key.pub
 .env
+
+# Impeccable decision sketches (local only)
+/.impeccable/decision/

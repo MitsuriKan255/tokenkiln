@@ -139,8 +139,23 @@ src-tauri/tauri.conf.json  window, bundle and updater settings
 src-tauri/tauri.windows.conf.json  Windows overrides: own window buttons, NSIS installer
 dev/demo.js            synthetic data for the browser preview
 scripts/release.sh     builds, signs and publishes a release
+website/               the project website: static HTML and CSS, deployed on Vercel
 docs/                  icon and screenshots for this README
 ```
+
+## Website
+
+`website/` is the project site: plain HTML, CSS and two small scripts, with no build step and no third-party requests.
+It follows the system light or dark setting and has a switch to change it.
+Security headers (a strict Content Security Policy, HSTS, cross-origin isolation and more) live in `website/vercel.json`.
+To preview it locally with the same headers and clean URLs:
+
+```bash
+python3 scripts/serve-website.py
+# then open http://127.0.0.1:8000
+```
+
+To deploy, import the repository in Vercel and set **Root Directory** to `website` (framework preset: Other, no build command).
 
 ## Releasing
 
@@ -152,6 +167,8 @@ Releases are signed with the updater key, which stays on the maintainer's Mac (b
 3. Run `scripts/release.sh`. It starts the **Windows build** workflow on GitHub, builds the macOS app locally,
    downloads and signs the Windows installer, writes `latest.json` and publishes the GitHub release.
    Use `PRERELEASE=1 scripts/release.sh` for a test release that the in-app updater does not offer yet.
+4. For a normal release the script also points `website/index.html` at the new files (links, sizes and SHA-256).
+   Commit that change and redeploy the site.
 
 ## Contributing
 

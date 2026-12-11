@@ -1,0 +1,802 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T07:32:58+00:00",
+  "title": "Design System: Tokenkiln website",
+  "extensions": {
+    "colorMeta": {
+      "kiln": {
+        "role": "primary",
+        "displayName": "Kiln Terracotta",
+        "canonical": "#c4502f",
+        "tonalRamp": [
+          "oklch(15.0% 0.060 36.5)",
+          "oklch(26.4% 0.087 36.5)",
+          "oklch(37.9% 0.115 36.5)",
+          "oklch(49.3% 0.142 36.5)",
+          "oklch(60.7% 0.142 36.5)",
+          "oklch(72.1% 0.115 36.5)",
+          "oklch(83.6% 0.087 36.5)",
+          "oklch(95.0% 0.060 36.5)"
+        ],
+        "cssVar": "--kiln",
+        "theme": "both"
+      },
+      "fire": {
+        "role": "secondary",
+        "displayName": "Fire Orange",
+        "canonical": "#e8572a",
+        "tonalRamp": [
+          "oklch(15.0% 0.072 37.0)",
+          "oklch(26.4% 0.105 37.0)",
+          "oklch(37.9% 0.139 37.0)",
+          "oklch(49.3% 0.172 37.0)",
+          "oklch(60.7% 0.172 37.0)",
+          "oklch(72.1% 0.139 37.0)",
+          "oklch(83.6% 0.105 37.0)",
+          "oklch(95.0% 0.072 37.0)"
+        ],
+        "cssVar": "--fire",
+        "theme": "both"
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "#f2e9da",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 80.7)",
+          "oklch(26.4% 0.012 80.7)",
+          "oklch(37.9% 0.016 80.7)",
+          "oklch(49.3% 0.020 80.7)",
+          "oklch(60.7% 0.020 80.7)",
+          "oklch(72.1% 0.016 80.7)",
+          "oklch(83.6% 0.012 80.7)",
+          "oklch(95.0% 0.008 80.7)"
+        ],
+        "cssVar": "--cream",
+        "theme": "both"
+      },
+      "kiln-ink": {
+        "role": "primary",
+        "displayName": "Kiln Ink (day)",
+        "canonical": "#a8401f",
+        "tonalRamp": [
+          "oklch(15.0% 0.055 37.4)",
+          "oklch(26.4% 0.081 37.4)",
+          "oklch(37.9% 0.106 37.4)",
+          "oklch(49.3% 0.132 37.4)",
+          "oklch(60.7% 0.132 37.4)",
+          "oklch(72.1% 0.106 37.4)",
+          "oklch(83.6% 0.081 37.4)",
+          "oklch(95.0% 0.055 37.4)"
+        ],
+        "cssVar": "--kiln-ink",
+        "theme": "day"
+      },
+      "kiln-ink-night": {
+        "role": "primary",
+        "displayName": "Kiln Ink (night)",
+        "canonical": "#f0875f",
+        "tonalRamp": [
+          "oklch(15.0% 0.053 41.3)",
+          "oklch(26.4% 0.078 41.3)",
+          "oklch(37.9% 0.103 41.3)",
+          "oklch(49.3% 0.127 41.3)",
+          "oklch(60.7% 0.127 41.3)",
+          "oklch(72.1% 0.103 41.3)",
+          "oklch(83.6% 0.078 41.3)",
+          "oklch(95.0% 0.053 41.3)"
+        ],
+        "cssVar": "--kiln-ink",
+        "theme": "night"
+      },
+      "kiln-deep": {
+        "role": "primary",
+        "displayName": "Kiln Deep (button hover)",
+        "canonical": "#a8401f",
+        "tonalRamp": [
+          "oklch(15.0% 0.055 37.4)",
+          "oklch(26.4% 0.081 37.4)",
+          "oklch(37.9% 0.106 37.4)",
+          "oklch(49.3% 0.132 37.4)",
+          "oklch(60.7% 0.132 37.4)",
+          "oklch(72.1% 0.106 37.4)",
+          "oklch(83.6% 0.081 37.4)",
+          "oklch(95.0% 0.055 37.4)"
+        ],
+        "cssVar": "--kiln-deep",
+        "theme": "both"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink (day)",
+        "canonical": "#1e1916",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 52.9)",
+          "oklch(26.4% 0.005 52.9)",
+          "oklch(37.9% 0.007 52.9)",
+          "oklch(49.3% 0.009 52.9)",
+          "oklch(60.7% 0.009 52.9)",
+          "oklch(72.1% 0.007 52.9)",
+          "oklch(83.6% 0.005 52.9)",
+          "oklch(95.0% 0.004 52.9)"
+        ],
+        "cssVar": "--ink",
+        "theme": "day"
+      },
+      "ink-night": {
+        "role": "neutral",
+        "displayName": "Ink (night, cream)",
+        "canonical": "#f2e9da",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 80.7)",
+          "oklch(26.4% 0.012 80.7)",
+          "oklch(37.9% 0.016 80.7)",
+          "oklch(49.3% 0.020 80.7)",
+          "oklch(60.7% 0.020 80.7)",
+          "oklch(72.1% 0.016 80.7)",
+          "oklch(83.6% 0.012 80.7)",
+          "oklch(95.0% 0.008 80.7)"
+        ],
+        "cssVar": "--ink",
+        "theme": "night"
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Second Ink (day)",
+        "canonical": "#3a332f",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 51.8)",
+          "oklch(26.4% 0.007 51.8)",
+          "oklch(37.9% 0.009 51.8)",
+          "oklch(49.3% 0.011 51.8)",
+          "oklch(60.7% 0.011 51.8)",
+          "oklch(72.1% 0.009 51.8)",
+          "oklch(83.6% 0.007 51.8)",
+          "oklch(95.0% 0.005 51.8)"
+        ],
+        "cssVar": "--ink-2",
+        "theme": "day"
+      },
+      "ink-2-night": {
+        "role": "neutral",
+        "displayName": "Second Ink (night)",
+        "canonical": "#d9d0c4",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 75.3)",
+          "oklch(26.4% 0.011 75.3)",
+          "oklch(37.9% 0.014 75.3)",
+          "oklch(49.3% 0.017 75.3)",
+          "oklch(60.7% 0.017 75.3)",
+          "oklch(72.1% 0.014 75.3)",
+          "oklch(83.6% 0.011 75.3)",
+          "oklch(95.0% 0.007 75.3)"
+        ],
+        "cssVar": "--ink-2",
+        "theme": "night"
+      },
+      "ink-hover": {
+        "role": "neutral",
+        "displayName": "Ink Hover (day)",
+        "canonical": "#3a312c",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 50.9)",
+          "oklch(26.4% 0.009 50.9)",
+          "oklch(37.9% 0.012 50.9)",
+          "oklch(49.3% 0.014 50.9)",
+          "oklch(60.7% 0.014 50.9)",
+          "oklch(72.1% 0.012 50.9)",
+          "oklch(83.6% 0.009 50.9)",
+          "oklch(95.0% 0.006 50.9)"
+        ],
+        "cssVar": "--ink-hover",
+        "theme": "day"
+      },
+      "ink-hover-night": {
+        "role": "neutral",
+        "displayName": "Ink Hover (night)",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ],
+        "cssVar": "--ink-hover",
+        "theme": "night"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Grey-Brown (day)",
+        "canonical": "#645b55",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 56.0)",
+          "oklch(26.4% 0.008 56.0)",
+          "oklch(37.9% 0.011 56.0)",
+          "oklch(49.3% 0.014 56.0)",
+          "oklch(60.7% 0.014 56.0)",
+          "oklch(72.1% 0.011 56.0)",
+          "oklch(83.6% 0.008 56.0)",
+          "oklch(95.0% 0.006 56.0)"
+        ],
+        "cssVar": "--muted",
+        "theme": "day"
+      },
+      "muted-night": {
+        "role": "neutral",
+        "displayName": "Muted Grey-Brown (night)",
+        "canonical": "#a89d92",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 67.5)",
+          "oklch(26.4% 0.011 67.5)",
+          "oklch(37.9% 0.015 67.5)",
+          "oklch(49.3% 0.019 67.5)",
+          "oklch(60.7% 0.019 67.5)",
+          "oklch(72.1% 0.015 67.5)",
+          "oklch(83.6% 0.011 67.5)",
+          "oklch(95.0% 0.008 67.5)"
+        ],
+        "cssVar": "--muted",
+        "theme": "night"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Statement Paper (day)",
+        "canonical": "#f7f7f5",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 106.4)",
+          "oklch(26.4% 0.001 106.4)",
+          "oklch(37.9% 0.002 106.4)",
+          "oklch(49.3% 0.002 106.4)",
+          "oklch(60.7% 0.002 106.4)",
+          "oklch(72.1% 0.002 106.4)",
+          "oklch(83.6% 0.001 106.4)",
+          "oklch(95.0% 0.001 106.4)"
+        ],
+        "cssVar": "--paper",
+        "theme": "day"
+      },
+      "paper-night": {
+        "role": "neutral",
+        "displayName": "Statement Paper (night)",
+        "canonical": "#1e1916",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 52.9)",
+          "oklch(26.4% 0.005 52.9)",
+          "oklch(37.9% 0.007 52.9)",
+          "oklch(49.3% 0.009 52.9)",
+          "oklch(60.7% 0.009 52.9)",
+          "oklch(72.1% 0.007 52.9)",
+          "oklch(83.6% 0.005 52.9)",
+          "oklch(95.0% 0.004 52.9)"
+        ],
+        "cssVar": "--paper",
+        "theme": "night"
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Counterfoil Paper (day)",
+        "canonical": "#efeeea",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 95.1)",
+          "oklch(26.4% 0.003 95.1)",
+          "oklch(37.9% 0.004 95.1)",
+          "oklch(49.3% 0.005 95.1)",
+          "oklch(60.7% 0.005 95.1)",
+          "oklch(72.1% 0.004 95.1)",
+          "oklch(83.6% 0.003 95.1)",
+          "oklch(95.0% 0.002 95.1)"
+        ],
+        "cssVar": "--paper-2",
+        "theme": "day"
+      },
+      "paper-2-night": {
+        "role": "neutral",
+        "displayName": "Counterfoil Paper (night)",
+        "canonical": "#262019",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 71.3)",
+          "oklch(26.4% 0.009 71.3)",
+          "oklch(37.9% 0.012 71.3)",
+          "oklch(49.3% 0.014 71.3)",
+          "oklch(60.7% 0.014 71.3)",
+          "oklch(72.1% 0.012 71.3)",
+          "oklch(83.6% 0.009 71.3)",
+          "oklch(95.0% 0.006 71.3)"
+        ],
+        "cssVar": "--paper-2",
+        "theme": "night"
+      },
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk (day)",
+        "canonical": "#1e1916",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 52.9)",
+          "oklch(26.4% 0.005 52.9)",
+          "oklch(37.9% 0.007 52.9)",
+          "oklch(49.3% 0.009 52.9)",
+          "oklch(60.7% 0.009 52.9)",
+          "oklch(72.1% 0.007 52.9)",
+          "oklch(83.6% 0.005 52.9)",
+          "oklch(95.0% 0.004 52.9)"
+        ],
+        "cssVar": "--desk",
+        "theme": "day"
+      },
+      "desk-night": {
+        "role": "neutral",
+        "displayName": "Desk (night)",
+        "canonical": "#0d0b0a",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 48.4)",
+          "oklch(26.4% 0.002 48.4)",
+          "oklch(37.9% 0.003 48.4)",
+          "oklch(49.3% 0.004 48.4)",
+          "oklch(60.7% 0.004 48.4)",
+          "oklch(72.1% 0.003 48.4)",
+          "oklch(83.6% 0.002 48.4)",
+          "oklch(95.0% 0.002 48.4)"
+        ],
+        "cssVar": "--desk",
+        "theme": "night"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline (day)",
+        "canonical": "#d9d6d0",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 84.6)",
+          "oklch(26.4% 0.005 84.6)",
+          "oklch(37.9% 0.006 84.6)",
+          "oklch(49.3% 0.008 84.6)",
+          "oklch(60.7% 0.008 84.6)",
+          "oklch(72.1% 0.006 84.6)",
+          "oklch(83.6% 0.005 84.6)",
+          "oklch(95.0% 0.003 84.6)"
+        ],
+        "cssVar": "--rule",
+        "theme": "day"
+      },
+      "rule-night": {
+        "role": "neutral",
+        "displayName": "Hairline (night)",
+        "canonical": "#3b332d",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 59.1)",
+          "oklch(26.4% 0.009 59.1)",
+          "oklch(37.9% 0.011 59.1)",
+          "oklch(49.3% 0.014 59.1)",
+          "oklch(60.7% 0.014 59.1)",
+          "oklch(72.1% 0.011 59.1)",
+          "oklch(83.6% 0.009 59.1)",
+          "oklch(95.0% 0.006 59.1)"
+        ],
+        "cssVar": "--rule",
+        "theme": "night"
+      },
+      "rule-2": {
+        "role": "neutral",
+        "displayName": "Strong Hairline (day)",
+        "canonical": "#bdb7af",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 75.3)",
+          "oklch(26.4% 0.007 75.3)",
+          "oklch(37.9% 0.010 75.3)",
+          "oklch(49.3% 0.012 75.3)",
+          "oklch(60.7% 0.012 75.3)",
+          "oklch(72.1% 0.010 75.3)",
+          "oklch(83.6% 0.007 75.3)",
+          "oklch(95.0% 0.005 75.3)"
+        ],
+        "cssVar": "--rule-2",
+        "theme": "day"
+      },
+      "rule-2-night": {
+        "role": "neutral",
+        "displayName": "Strong Hairline (night)",
+        "canonical": "#5b5048",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 58.2)",
+          "oklch(26.4% 0.011 58.2)",
+          "oklch(37.9% 0.014 58.2)",
+          "oklch(49.3% 0.018 58.2)",
+          "oklch(60.7% 0.018 58.2)",
+          "oklch(72.1% 0.014 58.2)",
+          "oklch(83.6% 0.011 58.2)",
+          "oklch(95.0% 0.007 58.2)"
+        ],
+        "cssVar": "--rule-2",
+        "theme": "night"
+      },
+      "frame": {
+        "role": "neutral",
+        "displayName": "Plate Frame (day)",
+        "canonical": "#0f0d0c",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 48.5)",
+          "oklch(26.4% 0.002 48.5)",
+          "oklch(37.9% 0.003 48.5)",
+          "oklch(49.3% 0.004 48.5)",
+          "oklch(60.7% 0.004 48.5)",
+          "oklch(72.1% 0.003 48.5)",
+          "oklch(83.6% 0.002 48.5)",
+          "oklch(95.0% 0.002 48.5)"
+        ],
+        "cssVar": "--frame",
+        "theme": "day"
+      },
+      "frame-night": {
+        "role": "neutral",
+        "displayName": "Plate Frame (night)",
+        "canonical": "#4a4039",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 57.1)",
+          "oklch(26.4% 0.010 57.1)",
+          "oklch(37.9% 0.013 57.1)",
+          "oklch(49.3% 0.017 57.1)",
+          "oklch(60.7% 0.017 57.1)",
+          "oklch(72.1% 0.013 57.1)",
+          "oklch(83.6% 0.010 57.1)",
+          "oklch(95.0% 0.007 57.1)"
+        ],
+        "cssVar": "--frame",
+        "theme": "night"
+      },
+      "down": {
+        "role": "tertiary",
+        "displayName": "Ledger Green (day)",
+        "canonical": "#2f6b4a",
+        "tonalRamp": [
+          "oklch(15.0% 0.032 157.1)",
+          "oklch(26.4% 0.046 157.1)",
+          "oklch(37.9% 0.061 157.1)",
+          "oklch(49.3% 0.076 157.1)",
+          "oklch(60.7% 0.076 157.1)",
+          "oklch(72.1% 0.061 157.1)",
+          "oklch(83.6% 0.046 157.1)",
+          "oklch(95.0% 0.032 157.1)"
+        ],
+        "cssVar": "--down",
+        "theme": "day"
+      },
+      "down-night": {
+        "role": "tertiary",
+        "displayName": "Ledger Green (night)",
+        "canonical": "#6cc492",
+        "tonalRamp": [
+          "oklch(15.0% 0.043 157.3)",
+          "oklch(26.4% 0.063 157.3)",
+          "oklch(37.9% 0.083 157.3)",
+          "oklch(49.3% 0.103 157.3)",
+          "oklch(60.7% 0.103 157.3)",
+          "oklch(72.1% 0.083 157.3)",
+          "oklch(83.6% 0.063 157.3)",
+          "oklch(95.0% 0.043 157.3)"
+        ],
+        "cssVar": "--down",
+        "theme": "night"
+      },
+      "desk-text": {
+        "role": "neutral",
+        "displayName": "Desk Text",
+        "canonical": "#b8afa6",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 67.6)",
+          "oklch(26.4% 0.009 67.6)",
+          "oklch(37.9% 0.012 67.6)",
+          "oklch(49.3% 0.015 67.6)",
+          "oklch(60.7% 0.015 67.6)",
+          "oklch(72.1% 0.012 67.6)",
+          "oklch(83.6% 0.009 67.6)",
+          "oklch(95.0% 0.006 67.6)"
+        ]
+      },
+      "desk-link": {
+        "role": "neutral",
+        "displayName": "Desk Link",
+        "canonical": "#e9e2d9",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 74.4)",
+          "oklch(26.4% 0.008 74.4)",
+          "oklch(37.9% 0.011 74.4)",
+          "oklch(49.3% 0.013 74.4)",
+          "oklch(60.7% 0.013 74.4)",
+          "oklch(72.1% 0.011 74.4)",
+          "oklch(83.6% 0.008 74.4)",
+          "oklch(95.0% 0.005 74.4)"
+        ]
+      },
+      "series-claude": {
+        "role": "data",
+        "displayName": "Claude series",
+        "canonical": "#e07a5a",
+        "tonalRamp": [
+          "oklch(15.0% 0.052 38.2)",
+          "oklch(26.4% 0.075 38.2)",
+          "oklch(37.9% 0.099 38.2)",
+          "oklch(49.3% 0.123 38.2)",
+          "oklch(60.7% 0.123 38.2)",
+          "oklch(72.1% 0.099 38.2)",
+          "oklch(83.6% 0.075 38.2)",
+          "oklch(95.0% 0.052 38.2)"
+        ]
+      },
+      "series-codex": {
+        "role": "data",
+        "displayName": "Codex series",
+        "canonical": "#5b8def",
+        "tonalRamp": [
+          "oklch(15.0% 0.060 262.5)",
+          "oklch(26.4% 0.087 262.5)",
+          "oklch(37.9% 0.115 262.5)",
+          "oklch(49.3% 0.142 262.5)",
+          "oklch(60.7% 0.142 262.5)",
+          "oklch(72.1% 0.115 262.5)",
+          "oklch(83.6% 0.087 262.5)",
+          "oklch(95.0% 0.060 262.5)"
+        ]
+      },
+      "series-opencode": {
+        "role": "data",
+        "displayName": "OpenCode series",
+        "canonical": "#3fb67a",
+        "tonalRamp": [
+          "oklch(15.0% 0.053 157.4)",
+          "oklch(26.4% 0.077 157.4)",
+          "oklch(37.9% 0.102 157.4)",
+          "oklch(49.3% 0.126 157.4)",
+          "oklch(60.7% 0.126 157.4)",
+          "oklch(72.1% 0.102 157.4)",
+          "oklch(83.6% 0.077 157.4)",
+          "oklch(95.0% 0.053 157.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Statement title, one per page."
+      },
+      "total": {
+        "displayName": "Total",
+        "purpose": "Ledger total and the amount-due figure."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section heads; smaller under a 2px ink rule on document pages."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Letterhead name beside the logo."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Item names, note titles, file headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, 34 to 40em measure; 16px under 680px."
+      },
+      "line": {
+        "displayName": "Line",
+        "purpose": "Table rows, statement fields, navigation, key-value lists."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, column heads, captions, fine print, button sublines."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Download, tip and line buttons."
+      },
+      "machine": {
+        "displayName": "Machine",
+        "purpose": "The machine-readable line at the foot of the slip; the only uppercase."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "File names and SHA-256 checksums."
+      }
+    },
+    "themes": {
+      "mechanism": "Each colour custom property on :root is light-dark(day, night) with color-scheme: light dark. website/theme.js sets data-theme on <html> from localStorage key 'tk-theme' and removes the key when the choice matches the system.",
+      "dayKeys": "base token names",
+      "nightKeys": "token names ending in -night; kiln, fire and cream are shared"
+    },
+    "shadows": [
+      {
+        "name": "sheet-on-desk",
+        "value": "0 1px 0 rgba(255, 255, 255, 0.04), 0 30px 80px -20px rgba(0, 0, 0, 0.55)",
+        "purpose": "The statement sheet lifting off the desk. The only surface shadow."
+      },
+      {
+        "name": "page-two",
+        "value": "0 12px 30px -14px rgba(30, 25, 22, 0.45)",
+        "purpose": "The large app screenshot laid on the statement."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "transform 0.12s ease-out",
+        "purpose": "1px downward nudge on button press."
+      },
+      {
+        "name": "tint",
+        "value": "background-color 0.15s",
+        "purpose": "Button fill and itemised-row hover."
+      },
+      {
+        "name": "meter-run-up",
+        "value": "1100ms, ease-out exponential 1 - 2^(-10t)",
+        "purpose": "Demo total counts up once on load; off under reduced motion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation: none; transition: none; scroll-behavior: auto",
+        "purpose": "Applied to everything under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "980px"
+      },
+      {
+        "name": "narrow",
+        "value": "680px"
+      }
+    ],
+    "outOfScope": "ui/index.html (the desktop app UI) is a separate surface sharing only the logo and brand colours."
+  },
+  "components": [
+    {
+      "name": "Download Button (Mac / primary)",
+      "kind": "button",
+      "refersTo": "button-mac",
+      "description": "Primary download and the Ko-fi tip: kiln fill, verb line over a condensed platform subline.",
+      "html": "<a class=\"ds-btn ds-btn-mac\" href=\"#\">Download for Mac<small>macOS 11+ · Apple Silicon</small></a>",
+      "css": ".ds-btn { display:flex; flex-direction:column; justify-content:center; min-height:62px; padding:10px 16px; text-decoration:none; border-radius:4px; font-family:Archivo, ui-sans-serif, system-ui, sans-serif; font-weight:750; font-stretch:90%; font-size:17px; line-height:1.2; transition:transform .12s ease-out, background-color .15s; } .ds-btn small { font-weight:500; font-size:12.5px; font-stretch:87%; } .ds-btn:active { transform:translateY(1px); } .ds-btn:focus-visible { outline:2px solid var(--ink, #1e1916); outline-offset:3px; } .ds-btn-mac { background:var(--kiln, #c4502f); color:#fff; } .ds-btn-mac:hover { background:#a8401f; color:#fff; }"
+    },
+    {
+      "name": "Download Button (Windows / ink)",
+      "kind": "button",
+      "refersTo": "button-win",
+      "description": "Second download: ink fill, paper text.",
+      "html": "<a class=\"ds-btn ds-btn-win\" href=\"#\">Download for Windows<small>Windows 10 and 11 · x64</small></a>",
+      "css": ".ds-btn { display:flex; flex-direction:column; justify-content:center; min-height:62px; padding:10px 16px; text-decoration:none; border-radius:4px; font-family:Archivo, ui-sans-serif, system-ui, sans-serif; font-weight:750; font-stretch:90%; font-size:17px; line-height:1.2; transition:transform .12s ease-out, background-color .15s; } .ds-btn small { font-weight:500; font-size:12.5px; font-stretch:87%; } .ds-btn:active { transform:translateY(1px); } .ds-btn:focus-visible { outline:2px solid var(--ink, #1e1916); outline-offset:3px; } .ds-btn-win { background:var(--ink, #1e1916); color:var(--paper, #f7f7f5); } .ds-btn-win:hover { background:var(--ink-hover, #3a312c); }"
+    },
+    {
+      "name": "Line Button",
+      "kind": "button",
+      "refersTo": "button-line",
+      "description": "Secondary action (Star on GitHub): ink outline that fills on hover.",
+      "html": "<a class=\"ds-btn-line\" href=\"#\">Star on GitHub</a>",
+      "css": ".ds-btn-line { display:flex; align-items:center; min-height:48px; padding:10px 16px; border:1.5px solid var(--ink, #1e1916); color:var(--ink, #1e1916); background:transparent; border-radius:4px; text-decoration:none; font-family:Archivo, sans-serif; font-weight:750; font-stretch:90%; font-size:17px; transition:background-color .15s; } .ds-btn-line:hover { background:var(--ink, #1e1916); color:var(--paper, #f7f7f5); } .ds-btn-line:focus-visible { outline:2px solid var(--ink, #1e1916); outline-offset:3px; }"
+    },
+    {
+      "name": "Copy Chip",
+      "kind": "chip",
+      "refersTo": "button-copy",
+      "description": "Copies a SHA-256 checksum; shown only when the clipboard is available.",
+      "html": "<span class=\"ds-sha\"><code>befb10e3a54c5485975…</code><button class=\"ds-copy\" type=\"button\">Copy</button></span>",
+      "css": ".ds-sha { display:flex; align-items:center; gap:8px; font-size:13px; } .ds-sha code { font:500 13px ui-monospace, 'SF Mono', Consolas, monospace; color:var(--muted, #645b55); } .ds-copy { font:600 12px Archivo, sans-serif; font-stretch:87%; border:1px solid var(--rule-2, #bdb7af); background:var(--paper, #f7f7f5); color:var(--ink, #1e1916); padding:3px 8px; border-radius:3px; cursor:pointer; } .ds-copy:hover { border-color:var(--ink, #1e1916); } .ds-copy:focus-visible { outline:2px solid var(--ink, #1e1916); outline-offset:3px; }"
+    },
+    {
+      "name": "Letterhead",
+      "kind": "nav",
+      "refersTo": "theme-switch",
+      "description": "Wordmark, condensed links and the round theme switch over the 4px terracotta band.",
+      "html": "<header class=\"ds-lh\"><b class=\"ds-wm\">Tokenkiln</b><nav><a href=\"#\">Features</a><a href=\"#\">Privacy</a><a href=\"#\">Download</a><button class=\"ds-theme\" type=\"button\" aria-label=\"Dark mode\"><svg viewBox=\"0 0 16 16\" width=\"15\" height=\"15\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M8 1.75a6.25 6.25 0 0 1 0 12.5z\" fill=\"currentColor\"/></svg></button></nav></header>",
+      "css": ".ds-lh { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:22px 32px 20px; border-bottom:4px solid var(--kiln, #c4502f); background:var(--paper, #f7f7f5); color:var(--ink, #1e1916); font-family:Archivo, sans-serif; } .ds-wm { font-weight:800; font-stretch:125%; font-size:24px; letter-spacing:-0.02em; } .ds-lh nav { display:flex; align-items:center; gap:22px; font-stretch:87%; font-weight:600; font-size:15px; } .ds-lh nav a { color:inherit; text-decoration:none; padding:4px 0; } .ds-lh nav a:hover { text-decoration:underline; text-underline-offset:3px; } .ds-theme { display:inline-grid; place-items:center; width:30px; height:30px; border:1px solid var(--rule-2, #bdb7af); border-radius:50%; background:none; color:inherit; cursor:pointer; } .ds-theme:hover { border-color:var(--ink, #1e1916); } .ds-lh :focus-visible { outline:2px solid var(--ink, #1e1916); outline-offset:3px; }"
+    },
+    {
+      "name": "Statement Ledger",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Demo statement by agent: 2px ink rule under the caption, hairline rows, shape-plus-colour change marks, expanded total.",
+      "html": "<table class=\"ds-stmt\"><caption>Last 30 days <span>· demo statement</span></caption><tbody><tr><th><i class=\"ds-sw\"></i>Claude Code</th><td><span class=\"ds-chg ds-up\">11.9%</span> $375.50</td></tr><tr><th><i class=\"ds-sw ds-sw2\"></i>OpenCode</th><td><span class=\"ds-chg ds-down\">8.9%</span> $35.60</td></tr></tbody><tfoot><tr><th>Total</th><td>$595.26</td></tr></tfoot></table>",
+      "css": ".ds-stmt { width:100%; border-collapse:collapse; font-family:Archivo, sans-serif; font-stretch:87%; font-variant-numeric:tabular-nums; color:var(--ink, #1e1916); } .ds-stmt caption { text-align:left; font-weight:700; font-size:14px; padding-bottom:6px; border-bottom:2px solid var(--ink, #1e1916); } .ds-stmt caption span { font-weight:500; color:var(--muted, #645b55); } .ds-stmt th, .ds-stmt td { padding:9px 0; border-bottom:1px solid var(--rule, #d9d6d0); text-align:left; font-weight:500; } .ds-stmt td { text-align:right; } .ds-sw { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:9px; background:#e07a5a; } .ds-sw2 { background:#3fb67a; } .ds-chg { display:inline-block; min-width:62px; font-size:13px; } .ds-chg::before { content:''; display:inline-block; margin-right:5px; border:4px solid transparent; } .ds-up { color:var(--kiln-ink, #a8401f); } .ds-up::before { border-bottom:6px solid currentColor; border-top-width:0; } .ds-down { color:var(--down, #2f6b4a); } .ds-down::before { border-top:6px solid currentColor; border-bottom-width:0; } .ds-stmt tfoot th, .ds-stmt tfoot td { border-bottom:0; padding-top:14px; font-weight:700; } .ds-stmt tfoot td { font-stretch:112%; font-weight:800; font-size:2.6rem; line-height:1; letter-spacing:-0.035em; }"
+    },
+    {
+      "name": "Amount Due Box",
+      "kind": "card",
+      "refersTo": "amount-due",
+      "description": "2px ink frame with a counterfoil header carrying the $0.00 figure; holds the download pair.",
+      "html": "<div class=\"ds-due\"><div class=\"ds-amt\"><span>Amount due for Tokenkiln</span><small>Free and open source</small><b>$0.00</b></div><div class=\"ds-act\">Version 1.1.0 · Needs Node.js 18+</div></div>",
+      "css": ".ds-due { border:2px solid var(--ink, #1e1916); background:var(--paper, #f7f7f5); color:var(--ink, #1e1916); font-family:Archivo, sans-serif; } .ds-amt { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 14px; padding:12px 16px; border-bottom:2px solid var(--ink, #1e1916); background:var(--paper-2, #efeeea); } .ds-amt span { font-size:13px; font-stretch:87%; font-weight:600; color:var(--muted, #645b55); } .ds-amt small { font-size:13px; font-stretch:87%; } .ds-amt b { margin-left:auto; font-size:40px; line-height:1; font-weight:800; font-stretch:112%; letter-spacing:-0.04em; } .ds-act { padding:16px; font-size:13px; font-stretch:87%; color:var(--muted, #645b55); }"
+    },
+    {
+      "name": "Itemised Line",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Feature as a zero-cost bill line: code, bold item, second-ink details, right-aligned amount; row tints on hover.",
+      "html": "<table class=\"ds-items\"><tbody><tr><td class=\"c\">TK-01</td><th>Spend per period</th><td class=\"d\">Today, the last 7 or 30 days, this month or all time.</td><td class=\"p\">$0.00</td></tr></tbody></table>",
+      "css": ".ds-items { width:100%; border-collapse:collapse; font-family:Archivo, sans-serif; font-stretch:87%; font-variant-numeric:tabular-nums; color:var(--ink, #1e1916); } .ds-items td, .ds-items th { padding:13px 16px 13px 0; border-bottom:1px solid var(--rule, #d9d6d0); text-align:left; vertical-align:top; } .ds-items th { font-weight:700; font-size:17px; } .ds-items .c { color:var(--muted, #645b55); font-size:14px; width:84px; padding-top:15px; } .ds-items .d { color:var(--ink-2, #3a332f); } .ds-items .p { text-align:right; padding-right:0; font-weight:600; white-space:nowrap; } .ds-items tr { transition:background-color .15s; } .ds-items tr:hover { background:var(--paper-2, #efeeea); }"
+    },
+    {
+      "name": "Perforation and Remittance Slip",
+      "kind": "custom",
+      "refersTo": "remittance-slip",
+      "description": "Dashed tear line with its label set into the paper, the counterfoil slip below, closed by the machine-readable line.",
+      "html": "<div class=\"ds-perf\"><span>Detach and keep</span></div><div class=\"ds-slip\"><div class=\"ds-file\"><h3>macOS · Apple Silicon</h3></div><p class=\"ds-mrz\">TKN&lt;&lt;1.1.0&lt;&lt;APACHE&lt;2.0&lt;&lt;NO&lt;TELEMETRY&lt;&lt;&lt;&lt;</p></div>",
+      "css": ".ds-perf { position:relative; height:0; margin-top:16px; border-top:2px dashed var(--rule-2, #bdb7af); font-family:Archivo, sans-serif; } .ds-perf span { position:absolute; left:32px; top:-11px; padding:0 10px; background:var(--paper, #f7f7f5); font-size:13px; font-stretch:87%; color:var(--muted, #645b55); } .ds-slip { background:var(--paper-2, #efeeea); padding:40px 32px 0; color:var(--ink, #1e1916); font-family:Archivo, sans-serif; } .ds-file { border-top:2px solid var(--ink, #1e1916); padding:16px 0 22px; } .ds-file h3 { font-weight:750; font-size:18px; } .ds-mrz { margin-top:28px; padding:14px 0 18px; border-top:1px solid var(--rule-2, #bdb7af); font-stretch:62%; font-weight:600; font-size:15px; letter-spacing:0.24em; text-transform:uppercase; color:var(--muted, #645b55); white-space:nowrap; overflow:hidden; }"
+    },
+    {
+      "name": "Numbered Note",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Small print item: hairline above, 28px outlined number circle, title and second-ink text.",
+      "html": "<ol class=\"ds-notes\"><li><h3>Costs are estimates</h3><p>Tokscale prices your usage at each provider's API list prices.</p></li></ol>",
+      "css": ".ds-notes { list-style:none; counter-reset:n; padding:0; font-family:Archivo, sans-serif; color:var(--ink, #1e1916); } .ds-notes li { counter-increment:n; position:relative; padding:16px 0 18px 44px; border-top:1px solid var(--rule, #d9d6d0); } .ds-notes li::before { content:counter(n); position:absolute; left:0; top:14px; width:28px; height:28px; border:1.5px solid var(--ink, #1e1916); border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:14px; } .ds-notes h3 { font-weight:750; font-size:18px; line-height:1.25; } .ds-notes p { margin-top:4px; color:var(--ink-2, #3a332f); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Statement",
+    "overview": "The page is the bill your AI coding agents ran up, set as a real European utility statement: a single sheet of statement paper laid on a dark desk, a letterhead with the utility's terracotta band, a ruled row of statement fields, a ledger with a total, itemised lines priced at $0.00, a meter-reading table, numbered notes in small print, and at the end a dashed perforation with the tear-off remittance slip where the downloads live. Every region is a part a real bill has; nothing is a marketing card.\n\nDensity is a document's density: hairline rules instead of boxes, tabular figures everywhere, condensed Archivo for line items and fields, expanded Archivo for the letterhead and the totals. Colour is mostly ink on paper; terracotta is the utility's brand ink and appears as the band, the primary download, the consumption bars and the Ko-fi tip. Depth exists in exactly one place, the sheet lifting off the desk.\n\nThe world holds in both themes. By day, ink on neutral statement paper over an ink-coloured desk. By night, cream ink on ink-coloured paper over a darker desk; terracotta and fire do not change. The site follows the system setting; the round letterhead switch stores an explicit choice only when it differs from the system.",
+    "keyCharacteristics": [
+      "One statement sheet, max 1200px, on a desk colour that frames it at every width.",
+      "Hairline ledger rules (1px) and heavy heading rules (2px ink); no cards.",
+      "Archivo variable: expanded (wdth 112 to 125) for letterhead, headings and totals; condensed (wdth 87) for lines, fields and labels; extra-condensed tracked caps (wdth 62) for the machine-readable line.",
+      "Tabular figures on the whole page.",
+      "A 4px terracotta band under the letterhead; a dashed perforation before the slip.",
+      "Change marks carry shape (triangles) as well as colour.",
+      "Light and dark from one set of `light-dark()` custom properties."
+    ],
+    "rules": [
+      {
+        "name": "The Statement Paper Rule",
+        "body": "The daytime sheet is neutral off-white (paper), never cream. Cream is the brand colour and the night ink, not the paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Fire Rule",
+        "body": "Fire marks the single strongest datum in view and nothing else. Terracotta does the brand work; fire is the exception.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same Brand By Night Rule",
+        "body": "Kiln and fire keep their values in both themes. Only paper, ink, rules and the text form of terracotta (kiln-ink) swap.",
+        "section": "colors"
+      },
+      {
+        "name": "The Width Axis Rule",
+        "body": "Hierarchy comes from width as much as size: expanded for names and money, condensed for lines and labels. Do not add a second family.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "All figures are tabular. Amounts right-align in their column.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Has No Cards Rule",
+        "body": "Inside the sheet, depth is rules (1px hairline, 2px ink) and the counterfoil tint. No shadowed or rounded content cards.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep every colour in the `light-dark()` custom properties on `:root` and test both themes.",
+      "Do put the whole page on one sheet (max 1200px) over the desk, with `pad` as the single inset.",
+      "Do separate regions with 1px hairlines and open headed blocks with a 2px ink rule.",
+      "Do use condensed Archivo (wdth 87) for lines, fields and labels and expanded Archivo (wdth 112 to 125) for names and amounts.",
+      "Do keep figures tabular and amounts right-aligned.",
+      "Do pair every colour-coded change with a shape and hidden text.",
+      "Do keep the 5fr / 7fr grid when adding a section.",
+      "Do label every demo figure as demo data."
+    ],
+    "donts": [
+      "Don't make the daytime paper cream; paper is neutral (paper).",
+      "Don't use fire for more than the single strongest mark in view.",
+      "Don't add shadowed or rounded cards inside the sheet; frames are square ink rules.",
+      "Don't add a second type family or a system display face.",
+      "Don't use uppercase tracked text except the machine-readable line.",
+      "Don't use the agent series colours outside data marks.",
+      "Don't change kiln or fire between themes."
+    ]
+  }
+}

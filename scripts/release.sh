@@ -93,3 +93,9 @@ gh release create "$TAG" --repo "$REPO" --title "Tokenkiln $VERSION" --notes-fil
   "$OUT/$WIN_EXE.sig" \
   "$OUT/latest.json"
 echo "Published $TAG"
+
+# The website links to stable releases only
+if [ -z "${PRERELEASE:-}" ]; then
+  python3 scripts/update-website.py "$VERSION" "$OUT"
+  echo "website/index.html now points at $VERSION: commit it and redeploy the site."
+fi

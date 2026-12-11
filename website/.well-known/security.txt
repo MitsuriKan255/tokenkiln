@@ -1,0 +1,5 @@
+Contact: https://github.com/MitsuriKan255/tokenkiln/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, es
+Canonical: https://tokenkiln.vercel.app/.well-known/security.txt
+Policy: https://github.com/MitsuriKan255/tokenkiln/blob/main/SECURITY.md

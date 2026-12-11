@@ -1,0 +1,62 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "website/index.html"
+        ],
+        "createdAt": "2026-12-11T07:20:30.836Z",
+        "reason": "finish reviewer: full-bleed statement sheet; every section and field cell carries the --pad inset"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "website/privacy.html"
+        ],
+        "createdAt": "2026-12-11T07:20:30.849Z",
+        "reason": "finish reviewer: full-bleed statement sheet; every section and field cell carries the --pad inset"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "website/404.html"
+        ],
+        "createdAt": "2026-12-11T07:20:30.862Z",
+        "reason": "finish reviewer: full-bleed statement sheet; every section and field cell carries the --pad inset"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "sf pro text",
+        "files": [
+          "ui/index.html"
+        ],
+        "createdAt": "2026-12-11T07:34:27.300Z",
+        "reason": "DESIGN.md covers the website only; ui/index.html is the desktop app, which uses native system fonts on macOS and Windows by design"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "segoe ui variable display",
+        "files": [
+          "ui/index.html"
+        ],
+        "createdAt": "2026-12-11T07:34:27.316Z",
+        "reason": "DESIGN.md covers the website only; ui/index.html is the desktop app, which uses native system fonts on macOS and Windows by design"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "segoe ui variable text",
+        "files": [
+          "ui/index.html"
+        ],
+        "createdAt": "2026-12-11T07:34:27.330Z",
+        "reason": "DESIGN.md covers the website only; ui/index.html is the desktop app, which uses native system fonts on macOS and Windows by design"
+      }
+    ]
+  }
+}
