@@ -98,6 +98,11 @@ kbd { font: inherit; font-weight: 650; }
 .pitch a { color: var(--ink); }
 .dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 36px 0 16px; }
 .dl .btn { min-height: 48px; padding: 0 24px; font-size: 16px; }
+.dl .btn.primary { flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding-left: 20px; }
+.dl .btn.primary svg { flex: none; width: 18px; height: 18px; }
+.dl .btn.primary.win svg { width: 15px; height: 15px; }
+.dl .btn.primary .cut { fill: var(--accent); }
+.dl .btn.primary:hover .cut { fill: var(--accent-hover); }
 .meta { margin-top: 2px; font-size: 14px; color: var(--muted); text-wrap: balance; }
 /* One button for the visitor's platform (Mac when unknown); "Other platforms" covers the rest. */
 .dl .win, .dl .lin, .meta.win, .meta.lin { display: none; }
