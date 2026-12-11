@@ -5,7 +5,6 @@
 
 scripts/release.sh runs this after building, so the site never links to an old version.
 """
-import datetime
 import hashlib
 import pathlib
 import re
@@ -26,8 +25,6 @@ html = page.read_text()
 V = r"\d+\.\d+\.\d+"
 html = re.sub(rf"/releases/download/v{V}/Tokenkiln_{V}_", f"/releases/download/v{version}/Tokenkiln_{version}_", html)
 html = re.sub(rf"(<span data-ver>){V}(</span>)", rf"\g<1>{version}\g<2>", html)
-today = datetime.date.today()
-html = re.sub(r"(<span data-date>)[^<]*(</span>)", rf"\g<1>{today.day} {today:%b %Y}\g<2>", html)
 for key, f in files.items():
     sha = hashlib.sha256(f.read_bytes()).hexdigest()
     size = f"{f.stat().st_size / 1_000_000:.1f} MB"

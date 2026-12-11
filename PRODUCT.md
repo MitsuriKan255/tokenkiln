@@ -24,7 +24,7 @@ A native window over Tokscale's numbers: no terminal, no account, no telemetry, 
 
 ## Operating Context
 
-- Downloads come from GitHub Releases: a `.dmg` for macOS 11+ on Apple Silicon and a per-user NSIS `.exe` for Windows 10/11 x64.
+- Downloads come from GitHub Releases: a universal `.dmg` for macOS 11+ (Apple Silicon and Intel), a per-user NSIS `.exe` for Windows 10/11 x64, and an AppImage and `.deb` for Linux on x86_64 and ARM64.
 - The macOS build is not notarized and the Windows installer is not code-signed, so first launch needs Gatekeeper's "Open Anyway" or SmartScreen's "Run anyway". The site must explain this plainly.
 - Requires Node.js 18+ because the app runs Tokscale through `npx`.
 - Costs are estimates at API list prices, not what a subscription plan bills.
@@ -35,7 +35,7 @@ A native window over Tokscale's numbers: no terminal, no account, no telemetry, 
 - Breakdown by agent and model; stacked daily/hourly chart; weekday × hour "When you spend" map.
 - Settings: start-up period, auto refresh, appearance, currency with own exchange rate, cents, week start, update checks.
 - Signed in-app updater (minisign) against GitHub Releases.
-- No Intel macOS build, no Linux build.
+- Today's spend in the menu bar or system tray, and CSV export of every day, agent and model.
 
 ## Brand Commitments
 

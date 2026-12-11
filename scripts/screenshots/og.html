@@ -3,17 +3,19 @@
 <html><head><meta charset="utf-8"><style>
 @font-face{font-family:"Archivo";src:url(archivo-var.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
 *{margin:0;box-sizing:border-box}html,body{width:1200px;height:630px;overflow:hidden}
-body{background:#1e1916;font-family:"Archivo";color:#1e1916;padding:36px 0 0 40px;display:grid;grid-template-columns:600px 1fr;gap:0}
-.sheet{background:#f7f7f5;height:594px;display:flex;flex-direction:column;position:relative;z-index:2;box-shadow:0 30px 60px rgba(0,0,0,.5)}
-.lh{display:flex;align-items:center;gap:12px;padding:22px 34px;border-bottom:5px solid #c4502f}.lh svg{width:44px;height:44px}.lh b{font-weight:800;font-stretch:125%;font-size:28px;letter-spacing:-.02em}
-h1{font-weight:800;font-stretch:112%;font-size:58px;line-height:.98;letter-spacing:-.035em;padding:30px 34px 0}
-.l{margin:26px 34px 0;border-top:2px solid #1e1916;font-stretch:87%;font-size:22px}
-.l div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #d9d6d0;font-weight:500}
-.l div.t{border:0;font-weight:800;font-size:38px;font-stretch:112%;letter-spacing:-.03em;color:#c4502f;padding-top:12px}
-.perf{margin-top:auto;border-top:2px dashed #bdb7af;padding:16px 34px 20px;font-stretch:87%;font-size:19px;font-weight:600;color:#645b55;background:#efeeea}
-.shot{margin-top:60px;margin-left:-30px;width:640px;border-radius:10px;border:1px solid #000}
-</style></head><body><div class="sheet"><div class="lh"><svg viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#c4502f"/><path d="M16 84.2V47.8a34 34 0 0 1 68 0v36.4z" fill="#f2e9da"/><path d="M31.8 84.2V58.7a18.2 18.2 0 0 1 36.4 0v25.5z" fill="#1e1916"/><rect x="36.6" y="75.5" width="26.8" height="4.9" rx="2.4" fill="#e8572a"/><rect x="39.7" y="68" width="20.6" height="4.9" rx="2.4" fill="#e8572a"/><rect x="42.7" y="60.4" width="14.6" height="4.9" rx="2.4" fill="#e8572a"/></svg><b>Tokenkiln</b></div>
+body{background:#fff;font-family:"Archivo";color:#0f1115;font-variant-numeric:tabular-nums;position:relative}
+.copy{position:absolute;left:64px;top:56px;width:500px}
+.brand{display:flex;align-items:center;gap:12px}.brand svg{width:44px;height:44px}.brand b{font-weight:720;font-size:28px;letter-spacing:-.015em}
+h1{margin-top:56px;font-weight:780;font-size:62px;line-height:1.02;letter-spacing:-.035em}
+.l{margin-top:36px;font-size:22px}
+.l div{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #e6e7ea;font-weight:560}
+.l i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:12px}
+.l .c{background:#d9663f}.l .x{background:#4f7fd9}
+.l div.t{border-top:1px solid #0f1115;padding-top:14px;font-weight:760;font-size:34px;letter-spacing:-.03em}
+.note{position:absolute;left:64px;bottom:44px;font-size:18px;color:#5c626c}
+.shot{position:absolute;left:620px;top:84px;width:760px;border-radius:14px;border:1px solid #d3d5da;box-shadow:0 30px 70px -20px rgba(15,17,21,.3)}
+</style></head><body><div class="copy"><div class="brand"><svg viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#c4502f"/><path d="M16 84.2V47.8a34 34 0 0 1 68 0v36.4z" fill="#f2e9da"/><path d="M31.8 84.2V58.7a18.2 18.2 0 0 1 36.4 0v25.5z" fill="#1e1916"/><rect x="36.6" y="75.5" width="26.8" height="4.9" rx="2.4" fill="#e8572a"/><rect x="39.7" y="68" width="20.6" height="4.9" rx="2.4" fill="#e8572a"/><rect x="42.7" y="60.4" width="14.6" height="4.9" rx="2.4" fill="#e8572a"/></svg><b>Tokenkiln</b></div>
 <h1>The bill for your AI coding agents.</h1>
-<div class="l"><div><span>Claude Code</span><span>{{claude}}</span></div><div><span>Codex</span><span>{{codex}}</span></div><div class="t"><span>Total</span><span>{{total}}</span></div></div>
-<div class="perf">Free · open source · macOS, Windows, Linux · demo data</div></div>
+<div class="l"><div><span><i class="c"></i>Claude Code</span><span>{{claude}}</span></div><div><span><i class="x"></i>Codex</span><span>{{codex}}</span></div><div class="t"><span>Total</span><span>{{total}}</span></div></div></div>
+<p class="note">Free · open source · macOS, Windows, Linux · demo data</p>
 <img class="shot" src="screenshot-dark.webp"></body></html>
