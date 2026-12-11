@@ -27,10 +27,7 @@
     ],
     "linux": {
       "deb": {
-        "section": "devel",
-        "depends": [
-          "libayatana-appindicator3-1"
-        ]
+        "section": "devel"
       }
     }
   }
