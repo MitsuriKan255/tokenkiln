@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://tokenkiln.pages.dev"><b>tokenkiln.pages.dev</b></a> · <a href="https://github.com/MitsuriKan255/tokenkiln/releases/latest">Download</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/MitsuriKan255/tokenkiln/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/MitsuriKan255/tokenkiln?color=c4502f"></a>
   <img alt="macOS 11+" src="https://img.shields.io/badge/macOS-11%2B-1e1916?logo=apple">
   <img alt="Windows 10+" src="https://img.shields.io/badge/Windows-10%2B-1e1916">
