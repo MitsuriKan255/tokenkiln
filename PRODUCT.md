@@ -8,7 +8,7 @@ web (the marketing site in `website/`); the app itself is a Tauri desktop app fo
 
 ## Stack
 
-Website: plain static HTML and CSS, no framework and no build step, deployed on Vercel. Chosen by the maintainer for speed and a small attack surface.
+Website: plain static HTML and CSS, no framework and no build step, deployed on Cloudflare Pages. Chosen by the maintainer for speed and a small attack surface.
 
 ## Users
 
@@ -48,7 +48,7 @@ A native window over Tokscale's numbers: no terminal, no account, no telemetry, 
 ## Evidence on Hand
 
 - Real screenshots of the app with synthetic demo data: `docs/screenshot-dark.png`, `docs/screenshot-light.png`, `docs/settings.png` (2240×1520).
-- The website uses its own screenshots (`website/img/`), rendered from the real app UI with a separate invented dataset, never real usage. Every demo figure on the site (ledger, total, usage history) comes from that same dataset: $595.26 over Nov 12 – Dec 11, 2026.
+- The website uses its own screenshots (`website/img/`), rendered from the real app UI with a separate invented dataset, never real usage. Every demo figure on the site (ledger, total, usage history) comes from that same dataset: $595.26 over Nov 12 – Dec 11, 2026. `scripts/screenshots/make.sh` redraws all of them, the README screenshots included, from `scripts/screenshots/demo-data.js`.
 - Measured footprint at rest: ~0% CPU, about 65 MB RAM (macOS).
 - No users, testimonials, download counts, press or benchmarks exist. Do not invent them.
 

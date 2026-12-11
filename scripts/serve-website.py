@@ -1,27 +1,41 @@
 #!/usr/bin/env python3
-"""Serve website/ locally the way Vercel will: same headers from vercel.json, clean URLs, 404 page.
+"""Serve website/ locally the way Cloudflare Pages will: same headers from _headers, clean URLs, 404 page.
 
     python3 scripts/serve-website.py [port]     # default 8000, http://127.0.0.1:8000
 """
 import http.server
-import json
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "website"
-RULES = json.loads((ROOT / "vercel.json").read_text())["headers"]
+
+
+def load_rules(text):
+    """Parse a Cloudflare Pages _headers file into [(path pattern, {header: value})]."""
+    rules = []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if line[0].isspace():
+            key, value = line.strip().split(":", 1)
+            rules[-1][1][key.strip()] = value.strip()
+        else:
+            rules.append((line.strip(), {}))
+    return rules
+
+
+RULES = load_rules((ROOT / "_headers").read_text())
 
 
 def headers_for(path):
     out = {}
-    for rule in RULES:
-        # vercel.json sources use path-to-regexp; these simple patterns translate directly
-        pattern = "^" + rule["source"].replace("(.*)", ".*") + "$"
+    for source, headers in RULES:
+        # these _headers patterns only use a trailing *, which matches anything
+        pattern = "^" + re.escape(source).replace(r"\*", ".*") + "$"
         if re.match(pattern, path):
-            for h in rule["headers"]:
-                out[h["key"]] = h["value"]
-    # Vercel's default for static files when vercel.json sets nothing
+            out.update(headers)
+    # Cloudflare Pages' default for static files when _headers sets nothing
     out.setdefault("Cache-Control", "public, max-age=0, must-revalidate")
     # Local preview runs on plain http, so the browser must not be told to upgrade or pin https.
     out.pop("Strict-Transport-Security", None)
@@ -36,6 +50,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def translate_path(self, path):
         clean = path.split("?", 1)[0].split("#", 1)[0]
+        if clean == "/_headers":  # config file, never served by Pages
+            return str(ROOT / "_missing_")
         if clean != "/" and not pathlib.PurePosixPath(clean).suffix:
             candidate = ROOT / (clean.lstrip("/") + ".html")
             if candidate.is_file():

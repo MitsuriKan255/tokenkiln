@@ -171,7 +171,8 @@ src-tauri/tauri.windows.conf.json  Windows overrides: own window buttons, NSIS i
 src-tauri/tauri.linux.conf.json    Linux overrides: system title bar, AppImage and .deb
 dev/demo.js            synthetic data for the browser preview
 scripts/release.sh     builds, signs and publishes a release
-website/               the project website: static HTML and CSS, deployed on Vercel
+scripts/screenshots/   redraws the README and website screenshots from invented data
+website/               the project website: static HTML and CSS, deployed on Cloudflare Pages
 docs/                  icon and screenshots for this README
 ```
 
@@ -179,7 +180,7 @@ docs/                  icon and screenshots for this README
 
 `website/` is the project site: plain HTML, CSS and two small scripts, with no build step and no third-party requests.
 It follows the system light or dark setting and has a switch to change it.
-Security headers (a strict Content Security Policy, HSTS, cross-origin isolation and more) live in `website/vercel.json`.
+Security headers (a strict Content Security Policy, HSTS, cross-origin isolation and more) live in `website/_headers`.
 To preview it locally with the same headers and clean URLs:
 
 ```bash
@@ -187,7 +188,19 @@ python3 scripts/serve-website.py
 # then open http://127.0.0.1:8000
 ```
 
-To deploy, import the repository in Vercel and set **Root Directory** to `website` (framework preset: Other, no build command).
+It is deployed on Cloudflare Pages at <https://tokenkiln.pages.dev>, connected to this repository: every push to `main` publishes `website/` (no build command).
+
+## Screenshots
+
+The screenshots in `docs/` and `website/img/` show the real interface with invented usage, never anyone's real numbers.
+After a change to the interface, redraw them all, along with the website's social preview image (macOS only; needs Xcode command line tools, Node.js and `cwebp` from `brew install webp`):
+
+```bash
+scripts/screenshots/make.sh
+```
+
+The data comes from `scripts/screenshots/demo-data.js`, with the clock fixed on 11 December 2026, so every run draws the same month.
+The script ends by printing the figures the website quotes (`node scripts/screenshots/figures.js` prints them too); if you change the data, update them in `website/index.html`.
 
 ## Releasing
 
