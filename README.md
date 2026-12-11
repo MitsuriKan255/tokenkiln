@@ -40,6 +40,9 @@ how much did I spend today, this week, this month, on which agent and which mode
 - **Spend by day or by hour**: stacked bars per agent, with the daily average and a tooltip for every bar.
 - **When you spend**: a weekday × hour map with your peak hour, busiest day and the 8-hour window where most of the money goes.
 - **Tokens, messages, active time and cost per message** for the selected period.
+- **Today in the menu bar**: today's spend next to the Tokenkiln icon in the macOS menu bar or the system tray
+  (on Windows, point at the icon). Closing the window keeps it there; quit from its menu. On by default on macOS and Windows.
+- **Export to CSV**: every day, agent and model with its cost in US dollars, saved to your Downloads folder (`⌘E` / `Ctrl+E`).
 - **Settings**: start-up period, automatic refresh, appearance (system, light or dark), currency with your own exchange rate,
   cents on or off, and the first day of the week.
 - **Built-in updater**: checks GitHub Releases, verifies the signature of the download and restarts into the new version.
@@ -54,7 +57,7 @@ how much did I spend today, this week, this month, on which agent and which mode
 
 ### macOS
 
-1. Download `Tokenkiln_<version>_aarch64.dmg` from the [latest release](https://github.com/MitsuriKan255/tokenkiln/releases/latest).
+1. Download `Tokenkiln_<version>_universal.dmg` (Apple Silicon and Intel) from the [latest release](https://github.com/MitsuriKan255/tokenkiln/releases/latest).
 2. Open it and drag **Tokenkiln** to **Applications**.
 3. The app is not notarized by Apple yet, so the first launch is blocked. Open **System Settings → Privacy & Security**
    and click **Open Anyway** next to the Tokenkiln message. If you prefer the terminal:
@@ -72,7 +75,7 @@ how much did I spend today, this week, this month, on which agent and which mode
 
 ### Linux
 
-Two packages for 64-bit x86 (`amd64`); both need no account and send nothing anywhere.
+Two packages, each for 64-bit x86 (`amd64`) and for ARM64 (`aarch64` / `arm64`); both need no account and send nothing anywhere.
 
 - **AppImage**, for any distribution: download `Tokenkiln_<version>_amd64.AppImage`, make it executable and open it.
 
@@ -82,7 +85,9 @@ Two packages for 64-bit x86 (`amd64`); both need no account and send nothing any
   ```
 
   On Ubuntu 22.04 and later, AppImages need `libfuse2` (`sudo apt install libfuse2`, or `libfuse2t64` on 24.04).
-- **.deb**, for Debian, Ubuntu and their derivatives: `sudo apt install ./Tokenkiln_<version>_amd64.deb`.
+  On ARM64 the file is `Tokenkiln_<version>_aarch64.AppImage`.
+- **.deb**, for Debian, Ubuntu and their derivatives: `sudo apt install ./Tokenkiln_<version>_amd64.deb`
+  (`_arm64.deb` on ARM64).
   It pulls in WebKitGTK and the other libraries it needs.
 
 If the window stays blank (some graphics drivers and virtual machines), start it with
@@ -93,9 +98,10 @@ An AppImage replaces itself; a `.deb` install asks for your password to update.
 
 ### Requirements
 
-- macOS 11 Big Sur or later on Apple Silicon (an Intel build is not available yet),
+- macOS 11 Big Sur or later on Apple Silicon or Intel,
   Windows 10 or 11, 64-bit (it uses the Microsoft Edge WebView2 runtime, which both versions already include),
-  or a 64-bit x86 Linux desktop with WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 38 or newer).
+  or a 64-bit Linux desktop (x86_64 or ARM64) with WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 38 or newer).
+  The menu bar option needs `libayatana-appindicator3` on Linux; the `.deb` installs it.
 - [Node.js](https://nodejs.org) 18 or later, because Tokenkiln runs Tokscale with `npx`.
   On macOS, Tokenkiln finds Node from Homebrew, `/usr/local` and nvm. On Windows it uses your `PATH`
   and also looks in the Node.js install folder, npm's global folder, nvm-windows and Volta. On Linux it uses your `PATH`
@@ -107,8 +113,8 @@ An AppImage replaces itself; a `.deb` install asks for your password to update.
 ```
 Tokenkiln (Tauri window)
    └─ Rust command load_usage
-        ├─ npx tokscale@latest graph --offline        → cost and tokens per day, per agent and model
-        └─ npx tokscale@latest hourly --json --offline → cost per hour
+        ├─ npx tokscale@4.25.0 graph --offline        → cost and tokens per day, per agent and model
+        └─ npx tokscale@4.25.0 hourly --json --offline → cost per hour
 ```
 
 Both reads run in parallel. Only aggregated numbers reach the interface: no file paths, project names or chat text.
@@ -121,7 +127,8 @@ usage would cost through the API, not what you pay.
 
 Tokenkiln has no telemetry and no account. It only uses the network for:
 
-- `npx`, which downloads the Tokscale package from npm when needed;
+- `npx`, which downloads Tokscale from npm the first time. Tokenkiln asks for one exact version, the one it was tested
+  with (see `TOKSCALE` in `src-tauri/src/main.rs`), so a new npm release never runs on your computer unchecked;
 - the update check, which reads `latest.json` from this repository's GitHub Releases (you can turn it off in Settings).
 
 ## Build from source
@@ -187,10 +194,12 @@ To deploy, import the repository in Vercel and set **Root Directory** to `websit
 Releases are signed with the updater key, which stays on the maintainer's Mac (by default in
 `~/.tauri/tokenkiln.key`) and never goes to GitHub:
 
-1. Bump `version` in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
+1. Bump `version` in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. To move to a newer Tokscale, change
+   `TOKSCALE` in `src-tauri/src/main.rs` after trying it with your own data.
 2. Add a section for it to [CHANGELOG.md](CHANGELOG.md), then commit and push to `main`.
-3. Run `scripts/release.sh`. It starts the **Windows and Linux builds** workflow on GitHub, builds the macOS app locally,
-   downloads and signs the Windows installer and the Linux packages, writes `latest.json` and publishes the GitHub release.
+3. Run `scripts/release.sh`. It starts the **Release builds** workflow on GitHub (macOS universal, Windows, Linux x86_64
+   and ARM64), downloads and signs every package here, writes `latest.json` and publishes the GitHub release.
+   The file names live in `scripts/release_files.py`.
    Use `PRERELEASE=1 scripts/release.sh` for a test release that the in-app updater does not offer yet.
 4. For a normal release the script also points `website/index.html` at the new files (links, sizes and SHA-256).
    Commit that change and redeploy the site.

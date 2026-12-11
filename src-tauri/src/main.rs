@@ -5,9 +5,16 @@
 use serde_json::{json, Map, Value};
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, Manager, WindowEvent, Wry};
 use tauri_plugin_updater::UpdaterExt;
+
+/// The Tokscale release this version of Tokenkiln was tested with. A fixed version means a new
+/// npm release never runs on your computer before it has been checked here; bump it on purpose.
+const TOKSCALE: &str = "tokscale@4.25.0";
 
 #[cfg(not(windows))]
 const NPX: &str = "npx";
@@ -23,18 +30,40 @@ const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org and ope
 
 fn home() -> PathBuf {
     let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    std::env::var_os(var).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
+    std::env::var_os(var)
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/"))
+}
+
+/// "v22.11.0" → [22, 11, 0], so versions sort by number and not as text (v9 < v22).
+#[cfg(not(windows))]
+fn version_key(name: &str) -> Vec<u64> {
+    name.trim_start_matches('v')
+        .split('.')
+        .map(|p| p.parse().unwrap_or(0))
+        .collect()
 }
 
 /// Node versions installed with nvm, newest first.
 #[cfg(not(windows))]
 fn nvm_dirs() -> Vec<PathBuf> {
-    let mut v: Vec<PathBuf> = std::fs::read_dir(home().join(".nvm/versions/node"))
-        .map(|rd| rd.flatten().map(|e| e.path().join("bin")).collect())
+    nvm_dirs_in(&home().join(".nvm/versions/node"))
+}
+
+#[cfg(not(windows))]
+fn nvm_dirs_in(root: &std::path::Path) -> Vec<PathBuf> {
+    let mut names: Vec<String> = std::fs::read_dir(root)
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect()
+        })
         .unwrap_or_default();
-    v.sort();
-    v.reverse();
-    v
+    names.sort_by_key(|n| std::cmp::Reverse(version_key(n)));
+    names
+        .into_iter()
+        .map(|n| root.join(n).join("bin"))
+        .collect()
 }
 
 /// Apps opened from Finder get a minimal PATH, so look for `npx`
@@ -135,10 +164,14 @@ fn quiet(program: &std::path::Path) -> Command {
 
 fn tokscale(args: &[&str]) -> Result<Value, String> {
     let dirs = search_dirs();
-    let npx = dirs.iter().map(|d| d.join(NPX)).find(|p| p.is_file()).ok_or(NO_NODE)?;
+    let npx = dirs
+        .iter()
+        .map(|d| d.join(NPX))
+        .find(|p| p.is_file())
+        .ok_or(NO_NODE)?;
     let path = std::env::join_paths(&dirs).map_err(|e| e.to_string())?;
     let out = quiet(&npx)
-        .args(["--yes", "tokscale@latest"])
+        .args(["--yes", TOKSCALE])
         .args(args)
         .args(["--offline", "--no-spinner"])
         .env("PATH", path)
@@ -152,7 +185,8 @@ fn tokscale(args: &[&str]) -> Result<Value, String> {
             String::from_utf8_lossy(&out.stderr).trim()
         ));
     }
-    serde_json::from_slice(&out.stdout).map_err(|e| format!("Tokscale {} returned invalid JSON: {e}", args[0]))
+    serde_json::from_slice(&out.stdout)
+        .map_err(|e| format!("Tokscale {} returned invalid JSON: {e}", args[0]))
 }
 
 fn num(v: &Value, k: &str) -> f64 {
@@ -167,7 +201,10 @@ fn s<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(Value::as_str).unwrap_or("")
 }
 fn arr<'a>(v: &'a Value, k: &str) -> &'a [Value] {
-    v.get(k).and_then(Value::as_array).map(|a| a.as_slice()).unwrap_or(&[])
+    v.get(k)
+        .and_then(Value::as_array)
+        .map(|a| a.as_slice())
+        .unwrap_or(&[])
 }
 fn round4(x: f64) -> f64 {
     (x * 10000.0).round() / 10000.0
@@ -202,7 +239,10 @@ fn build(graph: &Value, hourly: &Value) -> Value {
         })
         .collect();
     let meta = graph.get("meta").cloned().unwrap_or(Value::Null);
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
     json!({
         "generated": now,
         "version": s(&meta, "version"),
@@ -217,8 +257,10 @@ fn read_all() -> Result<Value, String> {
         let g = sc.spawn(|| tokscale(&["graph"]));
         let h = sc.spawn(|| tokscale(&["hourly", "--json"]));
         (
-            g.join().unwrap_or_else(|_| Err("reader thread crashed".into())),
-            h.join().unwrap_or_else(|_| Err("reader thread crashed".into())),
+            g.join()
+                .unwrap_or_else(|_| Err("reader thread crashed".into())),
+            h.join()
+                .unwrap_or_else(|_| Err("reader thread crashed".into())),
         )
     });
     let graph = graph?;
@@ -230,16 +272,25 @@ fn read_all() -> Result<Value, String> {
 
 #[tauri::command]
 async fn load_usage() -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(read_all).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(read_all)
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Asks GitHub Releases (the endpoint in tauri.conf.json) whether a newer version exists.
 #[tauri::command]
 async fn check_update(app: AppHandle) -> Result<Value, String> {
     let current = app.package_info().version.to_string();
-    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    let update = app
+        .updater()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(match update {
-        Some(u) => json!({ "available": true, "current": current, "version": u.version, "notes": u.body }),
+        Some(u) => {
+            json!({ "available": true, "current": current, "version": u.version, "notes": u.body })
+        }
         None => json!({ "available": false, "current": current }),
     })
 }
@@ -268,6 +319,205 @@ async fn install_update(app: AppHandle) -> Result<(), String> {
     app.restart()
 }
 
+/* ---------- CSV export ---------- */
+
+/// One spreadsheet cell. Text that a spreadsheet would run as a formula (=, +, -, @) gets a
+/// leading apostrophe, and cells with commas, quotes or line breaks are quoted.
+fn csv_cell(v: &str) -> String {
+    let v = if v.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+        format!("'{v}")
+    } else {
+        v.to_string()
+    };
+    if v.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", v.replace('"', "\"\""))
+    } else {
+        v
+    }
+}
+
+/// Every day as rows of date, agent, model and cost in US dollars, oldest first.
+fn usage_csv(days: &[Value]) -> String {
+    let mut days: Vec<&Value> = days.iter().collect();
+    days.sort_by(|a, b| s(a, "date").cmp(s(b, "date")));
+    let mut out = String::from("date,agent,model,cost_usd\n");
+    for d in days {
+        let Some(models) = d.get("byModel").and_then(Value::as_object) else {
+            continue;
+        };
+        let mut keys: Vec<&String> = models.keys().collect();
+        keys.sort();
+        for k in keys {
+            let (agent, model) = k.split_once(':').unwrap_or((k, ""));
+            let cost = models[k].as_f64().unwrap_or(0.0);
+            out += &format!(
+                "{},{},{},{:.4}\n",
+                csv_cell(s(d, "date")),
+                csv_cell(agent),
+                csv_cell(model),
+                cost
+            );
+        }
+    }
+    out
+}
+
+/// Saves the CSV in the Downloads folder and returns its file name.
+#[tauri::command]
+fn export_csv(app: AppHandle, days: Vec<Value>, today: String) -> Result<String, String> {
+    if today.len() != 10 || !today.chars().all(|c| c.is_ascii_digit() || c == '-') {
+        return Err("Invalid date.".into());
+    }
+    let dir = app.path().download_dir().unwrap_or_else(|_| home());
+    let base = format!("Tokenkiln usage {today}");
+    let name = (1..1000)
+        .map(|n| {
+            if n == 1 {
+                format!("{base}.csv")
+            } else {
+                format!("{base} ({n}).csv")
+            }
+        })
+        .find(|n| !dir.join(n).exists())
+        .ok_or("Too many exports with the same name in Downloads.")?;
+    std::fs::write(dir.join(&name), usage_csv(&days))
+        .map_err(|e| format!("Could not save the file: {e}"))?;
+    Ok(name)
+}
+
+/* ---------- menu bar / system tray ---------- */
+
+const TRAY: &str = "today";
+
+/// The "Today: $12.34" line of the tray menu, kept to update it.
+#[derive(Default)]
+struct TrayState(Mutex<Option<MenuItem<Wry>>>);
+
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// The tray needs libayatana-appindicator on Linux; without it, building the icon would crash.
+#[cfg(target_os = "linux")]
+fn tray_supported() -> bool {
+    let mut dirs: Vec<PathBuf> = [
+        "/usr/lib/x86_64-linux-gnu",
+        "/usr/lib/aarch64-linux-gnu",
+        "/usr/lib64",
+        "/usr/lib",
+        "/lib",
+    ]
+    .iter()
+    .map(PathBuf::from)
+    .collect();
+    if let Some(appdir) = std::env::var_os("APPDIR") {
+        dirs.push(PathBuf::from(appdir).join("usr/lib"));
+    }
+    dirs.iter().any(|d| {
+        ["libayatana-appindicator3.so.1", "libappindicator3.so.1"]
+            .iter()
+            .any(|f| d.join(f).exists())
+    })
+}
+#[cfg(not(target_os = "linux"))]
+fn tray_supported() -> bool {
+    true
+}
+
+/// Shows today's spend in the macOS menu bar or the Windows and Linux system tray,
+/// or removes the icon when `text` is empty. `text` is already formatted by the UI ("$12.34").
+#[tauri::command]
+fn set_tray(
+    app: AppHandle,
+    state: tauri::State<'_, TrayState>,
+    text: Option<String>,
+) -> Result<(), String> {
+    let text = text
+        .filter(|t| !t.is_empty())
+        .map(|t| t.chars().take(24).collect::<String>());
+    let mut item = state.0.lock().map_err(|e| e.to_string())?;
+    let Some(text) = text else {
+        app.remove_tray_by_id(TRAY);
+        *item = None;
+        return Ok(());
+    };
+    let label = format!("Today: {text}");
+    let tip = format!("Tokenkiln · today {text}");
+    if let Some(tray) = app.tray_by_id(TRAY) {
+        let _ = tray.set_tooltip(Some(&tip));
+        #[cfg(not(windows))]
+        let _ = tray.set_title(Some(&text));
+        if let Some(i) = item.as_ref() {
+            let _ = i.set_text(&label);
+        }
+        return Ok(());
+    }
+    if !tray_supported() {
+        return Err(
+            "The system tray needs libayatana-appindicator3. Install it with your package manager."
+                .into(),
+        );
+    }
+    let err = |e: tauri::Error| e.to_string();
+    let today = MenuItem::with_id(&app, "today", &label, false, None::<&str>).map_err(err)?;
+    let menu = Menu::with_items(
+        &app,
+        &[
+            &today,
+            &PredefinedMenuItem::separator(&app).map_err(err)?,
+            &MenuItem::with_id(&app, "open", "Open Tokenkiln", true, None::<&str>).map_err(err)?,
+            &MenuItem::with_id(&app, "refresh", "Refresh now", true, None::<&str>).map_err(err)?,
+            &PredefinedMenuItem::separator(&app).map_err(err)?,
+            &MenuItem::with_id(&app, "quit", "Quit Tokenkiln", true, None::<&str>).map_err(err)?,
+        ],
+    )
+    .map_err(err)?;
+    let mut b = TrayIconBuilder::with_id(TRAY)
+        .menu(&menu)
+        .tooltip(&tip)
+        // on Windows a left click opens the window and a right click the menu
+        .show_menu_on_left_click(!cfg!(windows))
+        .on_menu_event(|app, e| match e.id().as_ref() {
+            "open" => show_main(app),
+            "refresh" => {
+                let _ = app.emit("tray-refresh", ());
+            }
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, e| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = e
+            {
+                show_main(tray.app_handle());
+            }
+        });
+    #[cfg(target_os = "macos")]
+    {
+        // black kiln with alpha; macOS tints it for light and dark menu bars
+        let icon = tauri::image::Image::new(include_bytes!("../icons/tray-template.rgba"), 36, 36);
+        b = b.icon_templated(icon);
+    }
+    #[cfg(not(target_os = "macos"))]
+    if let Some(icon) = app.default_window_icon() {
+        b = b.icon(icon.clone().to_owned());
+    }
+    #[cfg(not(windows))]
+    {
+        b = b.title(&text);
+    }
+    b.build(&app).map_err(err)?;
+    *item = Some(today);
+    Ok(())
+}
+
 /// Only these pages can be opened from the app.
 const LINKS: [&str; 4] = [
     "https://github.com/MitsuriKan255/tokenkiln",
@@ -287,7 +537,9 @@ fn open_link(url: String) -> Result<(), String> {
     let child = quiet("xdg-open".as_ref()).arg(&url).spawn();
     // hands the URL to the default browser, like a click in Explorer
     #[cfg(windows)]
-    let child = quiet("rundll32.exe".as_ref()).args(["url.dll,FileProtocolHandler", &url]).spawn();
+    let child = quiet("rundll32.exe".as_ref())
+        .args(["url.dll,FileProtocolHandler", &url])
+        .spawn();
     child.map(|_| ()).map_err(|e| e.to_string())
 }
 
@@ -299,11 +551,35 @@ fn main() {
             std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
         }
     }
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![load_usage, check_update, install_update, open_link])
-        .run(tauri::generate_context!())
+        .manage(TrayState::default())
+        .invoke_handler(tauri::generate_handler![
+            load_usage,
+            check_update,
+            install_update,
+            open_link,
+            export_csv,
+            set_tray
+        ])
+        // with the tray icon on, closing the window keeps Tokenkiln running there
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.app_handle().tray_by_id(TRAY).is_some() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .build(tauri::generate_context!())
         .expect("could not start Tokenkiln");
+    app.run(|_app, _event| {
+        // a click on the Dock icon brings the hidden window back
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = _event {
+            show_main(_app);
+        }
+    });
 }
 
 #[cfg(test)]
@@ -323,6 +599,70 @@ mod tests {
         assert_eq!(out["hours"][0]["cost"], 1.2346);
         assert_eq!(out["hours"][0]["clients"][0], "claude");
         assert_eq!(out["range"]["start"], "2026-12-01");
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn nvm_versions_sort_by_number_newest_first() {
+        assert!(version_key("v22.1.0") > version_key("v9.11.2"));
+        assert!(version_key("v20.10.0") > version_key("v20.9.0"));
+        let root = std::env::temp_dir().join(format!("tokenkiln-nvm-{}", std::process::id()));
+        for v in ["v9.11.2", "v22.1.0", "v18.20.4", "v20.10.0"] {
+            std::fs::create_dir_all(root.join(v).join("bin")).unwrap();
+        }
+        let got: Vec<String> = nvm_dirs_in(&root)
+            .iter()
+            .map(|p| {
+                p.parent()
+                    .unwrap()
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(got, ["v22.1.0", "v20.10.0", "v18.20.4", "v9.11.2"]);
+        assert!(
+            nvm_dirs_in(&root).is_empty(),
+            "a missing nvm folder is not an error"
+        );
+    }
+
+    #[test]
+    fn tokscale_version_is_pinned() {
+        let v = TOKSCALE.strip_prefix("tokscale@").expect("package name");
+        assert_eq!(
+            v.split('.').count(),
+            3,
+            "an exact x.y.z version, not a tag like latest"
+        );
+        assert!(v.split('.').all(|p| p.parse::<u32>().is_ok()));
+    }
+
+    #[test]
+    fn csv_has_one_row_per_day_and_model() {
+        let days = vec![
+            json!({"date":"2026-12-02","byModel":{"codex:gpt-6":1.5,"claude:opus-5":2.25}}),
+            json!({"date":"2026-12-01","byModel":{"claude:opus-5":0.123456}}),
+            json!({"date":"2026-12-03"}),
+        ];
+        assert_eq!(
+            usage_csv(&days),
+            "date,agent,model,cost_usd\n\
+             2026-12-01,claude,opus-5,0.1235\n\
+             2026-12-02,claude,opus-5,2.2500\n\
+             2026-12-02,codex,gpt-6,1.5000\n"
+        );
+    }
+
+    #[test]
+    fn csv_cells_cannot_run_as_formulas() {
+        assert_eq!(csv_cell("=HYPERLINK(\"x\")"), "\"'=HYPERLINK(\"\"x\"\")\"");
+        assert_eq!(csv_cell("+1"), "'+1");
+        assert_eq!(csv_cell("@sum"), "'@sum");
+        assert_eq!(csv_cell("a,b"), "\"a,b\"");
+        assert_eq!(csv_cell("gpt-6.2"), "gpt-6.2");
     }
 
     #[test]

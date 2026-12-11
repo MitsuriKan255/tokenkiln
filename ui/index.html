@@ -261,6 +261,9 @@ html.blur .caps button.x:hover{color:#fff}
       <div class="right">
         <button class="pill" id="updPill" data-act="settings">Update available</button>
         <span id="updated"></span>
+        <button class="ibtn" id="export" data-act="export" title="Export CSV" aria-label="Export CSV">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.2"/><path d="M5 6.9l3 2.9 3-2.9"/><path d="M2.8 10.6v1.6c0 .7.6 1.3 1.3 1.3h7.8c.7 0 1.3-.6 1.3-1.3v-1.6"/></svg>
+        </button>
         <button class="ibtn" id="refresh" title="Refresh" aria-label="Refresh">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 2.5v3h-3"/></svg>
         </button>
@@ -291,6 +294,7 @@ const WIN = /Windows/.test(navigator.userAgent);
 const LINUX = !WIN && /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 const CTRL = WIN || LINUX;
 const MODK = CTRL ? 'Ctrl+' : '⌘';
+const TRAYNAME = CTRL ? 'system tray' : 'menu bar';
 if (WIN) document.documentElement.classList.add('win');
 if (LINUX) document.documentElement.classList.add('linux');
 const $ = id => document.getElementById(id);
@@ -302,7 +306,7 @@ const F2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFra
 const F0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 /* settings live in localStorage; Tokscale prices are in US dollars, other currencies use the rate you set */
 const CURRENCIES = { USD: ['$', 1], EUR: ['€', .95], GBP: ['£', .79], JPY: ['¥', 152] };
-const DEFAULTS = { open: 'last', refreshMin: 15, focusRefresh: true, theme: 'system', currency: 'USD', rate: 1, cents: true, weekStart: 'mon', autoUpdate: true };
+const DEFAULTS = { open: 'last', refreshMin: 15, focusRefresh: true, theme: 'system', currency: 'USD', rate: 1, cents: true, weekStart: 'mon', autoUpdate: true, tray: !LINUX };
 const SET = Object.assign({}, DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem('tk.settings') || '{}'); } catch (_) { return {}; } })());
 const saveSet = () => localStorage.setItem('tk.settings', JSON.stringify(SET));
 const sym = () => CURRENCIES[SET.currency]?.[0] || '$';
@@ -390,6 +394,7 @@ function todayCompare() {
 
 /* ---------- render ---------- */
 function render(anim) {
+  syncTray();
   if (!D) return;
   const P = PERIODS.find(p => p.id === period), B = bounds(period), cur = summarize(B.a, B.b);
   const ta = parse(B.a), tb = parse(B.b);
@@ -660,6 +665,25 @@ function updatedText() {
   const m = Math.round((Date.now() - D.generated) / 60000);
   u.textContent = m < 1 ? 'Updated just now' : m < 60 ? `Updated ${m} min ago` : m < 1440 ? `Updated ${Math.round(m / 60)} h ago` : `Updated ${dl(ymd(new Date(D.generated)))}`;
 }
+/* today's spend next to the app icon in the menu bar or system tray */
+let trayText = null;
+function syncTray() {
+  if (!TAURI) return;
+  const t = SET.tray && D ? usd(byDate.get(todayS())?.cost || 0) : null;
+  if (t === trayText) return;
+  trayText = t;
+  TAURI.core.invoke('set_tray', { text: t }).catch(e => {
+    trayText = null;
+    if (SET.tray) { SET.tray = false; saveSet(); toast(String(e)); }
+  });
+}
+/* every day, model by model, to the Downloads folder */
+async function exportCsv() {
+  if (!D) return;
+  if (!TAURI) { toast('Export works in the Tokenkiln app.'); return; }
+  try { toast(`Saved “${await TAURI.core.invoke('export_csv', { days: D.days, today: todayS() })}” in your Downloads folder.`); }
+  catch (e) { toast(String(e)); }
+}
 let toastT;
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 6000); }
 
@@ -681,6 +705,7 @@ document.addEventListener('keydown', e => {
   const mod = CTRL ? e.ctrlKey : e.metaKey;
   if (mod && e.key === ',') { e.preventDefault(); openSettings(); return; }
   if ((mod && e.key === 'r') || (CTRL && e.key === 'F5')) { e.preventDefault(); refresh(); return; }
+  if (mod && e.key === 'e') { e.preventDefault(); exportCsv(); return; }
   const p = mod && PERIODS.find(p => p.key === e.key); if (p) { e.preventDefault(); setPeriod(p.id); }
 });
 document.addEventListener('mousemove', e => {
@@ -702,6 +727,8 @@ document.addEventListener('mousemove', e => {
 $('refresh').addEventListener('click', refresh);
 $('refresh').title = `Refresh (${MODK}R)`;
 $('gear').title = `Settings (${MODK},)`;
+$('export').title = `Export CSV (${MODK}E)`;
+if (TAURI) TAURI.event.listen('tray-refresh', () => refresh());
 // the WebView's own menu (Back, Reload, Print…) makes no sense in an app
 if (CTRL) document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
 if (WIN) {
@@ -723,7 +750,7 @@ if (WIN) {
 }
 // fresh numbers when you come back to the window after a while
 addEventListener('focus', () => { if (SET.focusRefresh && D && Date.now() - D.generated > 10 * 60000) refresh(); });
-setInterval(() => { updatedText(); if (SET.refreshMin && !document.hidden && D && Date.now() - D.generated > SET.refreshMin * 60000) refresh(); }, 30000);
+setInterval(() => { updatedText(); if (SET.refreshMin && (!document.hidden || trayText) && D && Date.now() - D.generated > SET.refreshMin * 60000) refresh(); }, 30000);
 let dayNow = todayS();
 setInterval(() => { if (todayS() !== dayNow) { dayNow = todayS(); if (D) render(false); } }, 60000);
 
@@ -749,7 +776,8 @@ function renderSettings() {
   $('setBody').innerHTML = `
   <div class="grp"><h3>General</h3><div class="rows">
     ${row('Open on', 'The period shown when the app starts.', sel('open', [['last', 'Last used'], ...PERIODS.map(p => [p.id, p.name])]))}
-    ${row('Refresh automatically', 'Reads Tokscale again in the background while the window is visible.', sel('refreshMin', [[0, 'Never'], [5, 'Every 5 min'], [15, 'Every 15 min'], [30, 'Every 30 min'], [60, 'Every hour']]))}
+    ${row(`Show today in the ${TRAYNAME}`, `${WIN ? 'Point at the Tokenkiln icon to see today’s spend.' : 'Today’s spend next to the Tokenkiln icon.'} Closing the window keeps the app running there; quit from its menu.`, sw('tray', SET.tray))}
+    ${row('Refresh automatically', `Reads Tokscale again in the background while the window is open or Tokenkiln is in the ${TRAYNAME}.`, sel('refreshMin', [[0, 'Never'], [5, 'Every 5 min'], [15, 'Every 15 min'], [30, 'Every 30 min'], [60, 'Every hour']]))}
     ${row('Refresh when you come back', 'If the numbers are older than 10 minutes.', sw('focusRefresh', SET.focusRefresh))}
   </div></div>
   <div class="grp"><h3>Display</h3><div class="rows">
@@ -763,7 +791,8 @@ function renderSettings() {
     ${row('Check for updates on launch', '', sw('autoUpdate', SET.autoUpdate))}
   </div></div>
   <div class="grp"><h3>Data</h3><div class="rows">
-    ${row('Saved reading', 'Tokenkiln keeps the last reading on this Mac so it opens instantly. Nothing leaves your computer.', `<button class="lbtn" data-act="clear">Clear</button>`)}
+    ${row('Export usage', 'Every day as a CSV file: date, agent, model and cost in US dollars. It goes to your Downloads folder.', `<button class="lbtn" data-act="export">Export CSV</button>`)}
+    ${row('Saved reading', 'Tokenkiln keeps the last reading on this computer so it opens instantly. Nothing leaves it.', `<button class="lbtn" data-act="clear">Clear</button>`)}
   </div></div>
   <div class="grp"><h3>About</h3><div class="rows">
     <div class="about">${document.querySelector('.brand svg').outerHTML}<div><b>Tokenkiln ${esc(VERSION)}</b><p>Open source under the Apache-2.0 license. Usage data comes from Tokscale${D?.version ? ' ' + esc(D.version) : ''}.</p></div></div>
@@ -779,6 +808,7 @@ async function settingsAction(a, el) {
   if (a === 'clear') { localStorage.removeItem('tk.data'); toast('Saved reading cleared. It will be saved again on the next refresh.'); }
   if (a === 'link') { if (TAURI) TAURI.core.invoke('open_link', { url: el.dataset.url }).catch(e => toast(String(e))); else open(el.dataset.url, '_blank'); }
   if (a === 'check') checkUpdate(true);
+  if (a === 'export') exportCsv();
   if (a === 'install') installUpdate();
 }
 $('setBody').addEventListener('change', e => {

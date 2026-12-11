@@ -16,6 +16,7 @@ You need Rust (stable), the Tauri CLI 2 (`cargo install tauri-cli --version "^2"
 cd src-tauri
 cargo tauri dev   # the app with your real usage
 cargo test        # Rust tests
+cargo fmt && cargo clippy --all-targets -- -D warnings   # what CI checks besides the tests
 ```
 
 The interface is a single file, `ui/index.html`, with no build step and no dependencies.
@@ -37,7 +38,8 @@ python3 -m http.server 8000
 ## Pull requests
 
 1. Fork the repository and create a branch from `main`.
-2. Make your change and run `cargo test` in `src-tauri`.
+2. Make your change and run `cargo test`, `cargo fmt` and `cargo clippy` in `src-tauri`.
+   If you touch the release scripts, run `python3 -m unittest discover -s scripts/tests` from the repository root.
 3. Open a pull request that explains what changed and how you tested it.
 
 By contributing, you agree that your contributions are licensed under the Apache License 2.0.

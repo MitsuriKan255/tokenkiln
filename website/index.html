@@ -81,9 +81,9 @@
           <div class="amt"><span>Amount due for Tokenkiln</span><b>$0.00</b><small>Free and open source</small></div>
           <div class="act">
             <div class="dlrow">
-              <a class="btn mac" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.2.0/Tokenkiln_1.2.0_aarch64.dmg">Download for Mac<small>macOS 11+ · Apple Silicon</small></a>
+              <a class="btn mac" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.2.0/Tokenkiln_1.2.0_universal.dmg">Download for Mac<small>macOS 11+ · any Mac</small></a>
               <a class="btn win" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.2.0/Tokenkiln_1.2.0_x64-setup.exe">Download for Windows<small>Windows 10 and 11 · x64</small></a>
-              <a class="btn line lin" href="#linux">Download for Linux<small>AppImage or .deb · x86_64</small></a>
+              <a class="btn line lin" href="#linux">Download for Linux<small>AppImage or .deb · x64, ARM64</small></a>
             </div>
             <p class="meta">Version <span data-ver>1.2.0</span> · Needs Node.js 18+ · <a href="#download">Checksums and first-launch steps</a></p>
           </div>
@@ -111,7 +111,9 @@
           <tr><td class="c">TK-05</td><th scope="row">Tokens, messages, time</th><td class="d">Tokens, messages, active time and cost per message for the period you pick.</td><td class="p">$0.00</td></tr>
           <tr><td class="c">TK-06</td><th scope="row">Your currency</th><td class="d">US dollars, euros, pounds or yen, with your own exchange rate. Cents on or off, and the week starts when you say.</td><td class="p">$0.00</td></tr>
           <tr><td class="c">TK-07</td><th scope="row">Signed updates</th><td class="d">Checks this project's GitHub releases, verifies the signature of the download and restarts into the new version.</td><td class="p">$0.00</td></tr>
-          <tr><td class="c">TK-08</td><th scope="row">Light on your computer</th><td class="d">No animation loops. At rest it measured about 0% CPU and 65 MB of memory on a Mac.</td><td class="p">$0.00</td></tr>
+          <tr><td class="c">TK-08</td><th scope="row">Today in the menu bar</th><td class="d">Today's spend next to the Tokenkiln icon in the menu bar or system tray, with the window closed.</td><td class="p">$0.00</td></tr>
+          <tr><td class="c">TK-09</td><th scope="row">Export to CSV</th><td class="d">Every day, agent and model as a spreadsheet file, for your own sums and charts.</td><td class="p">$0.00</td></tr>
+          <tr><td class="c">TK-10</td><th scope="row">Light on your computer</th><td class="d">No animation loops. At rest it measured about 0% CPU and 65 MB of memory on a Mac.</td><td class="p">$0.00</td></tr>
         </tbody>
         <tfoot><tr><td class="c"></td><th scope="row" colspan="2">Subtotal</th><td class="p">$0.00</td></tr></tfoot>
       </table>
@@ -170,7 +172,7 @@
       <ol class="notes">
         <li><h3>Costs are estimates</h3><p>Tokscale prices your usage at each provider's API list prices. On a subscription plan you pay a flat fee; Tokenkiln shows what the same usage would cost through the API.</p></li>
         <li><h3>The builds are not signed by Apple or Microsoft yet</h3><p>On a Mac, the first launch is blocked: open <kbd>System Settings → Privacy &amp; Security</kbd> and click <kbd>Open Anyway</kbd>. On Windows, SmartScreen may warn you: click <kbd>More info</kbd>, then <kbd>Run anyway</kbd>. On Linux, compare the SHA-256 below if you want to be sure of the file.</p></li>
-        <li><h3>What you need</h3><p>macOS 11 or later on Apple Silicon, Windows 10 or 11 (64-bit), or a 64-bit x86 Linux desktop such as Ubuntu 22.04 or Debian 12 and newer. <a href="https://nodejs.org">Node.js</a> 18 or later, and at least one agent Tokscale can read.</p></li>
+        <li><h3>What you need</h3><p>macOS 11 or later (Apple Silicon or Intel), Windows 10 or 11 (64-bit), or a 64-bit Linux desktop (x86_64 or ARM64) such as Ubuntu 22.04 or Debian 12 and newer. <a href="https://nodejs.org">Node.js</a> 18 or later, and at least one agent Tokscale can read.</p></li>
         <li><h3>Open source, all of it</h3><p>Apache-2.0 licence. Built with <a href="https://tauri.app">Tauri</a> on top of <a href="https://github.com/junhoyeo/tokscale">Tokscale</a> by junhoyeo. Not affiliated with Anthropic, OpenAI, OpenCode or Tokscale.</p></li>
       </ol>
     </section>
@@ -182,11 +184,11 @@
           <h2 id="download-t">Download Tokenkiln <span data-ver>1.2.0</span></h2>
           <p class="fine">Files come straight from the project's GitHub releases. Compare the SHA-256 if you want to be sure the file is the one published.</p>
           <div class="file">
-            <h3>macOS · Apple Silicon</h3>
-            <p><code>Tokenkiln_<span data-ver>1.2.0</span>_aarch64.dmg</code> · <span data-size="mac">3.0 MB</span></p>
+            <h3>macOS · Apple Silicon and Intel</h3>
+            <p><code>Tokenkiln_<span data-ver>1.2.0</span>_universal.dmg</code> · <span data-size="mac">3.0 MB</span></p>
             <div class="sha"><code data-sha="mac">e8073a3f314d94f19faa75c840bd4e8d5c7815a3adfcf840b51b81ef39d963bd</code><button class="copy" type="button" data-copy="mac" hidden>Copy</button></div>
             <ol class="steps"><li>Open the .dmg and drag Tokenkiln to Applications.</li><li>First launch: System Settings → Privacy &amp; Security → Open Anyway.</li></ol>
-            <a class="btn mac" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.2.0/Tokenkiln_1.2.0_aarch64.dmg">Download .dmg<small>macOS 11 or later</small></a>
+            <a class="btn mac" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.2.0/Tokenkiln_1.2.0_universal.dmg">Download .dmg<small>macOS 11 or later</small></a>
           </div>
           <div class="file">
             <h3>Windows · 64-bit</h3>
@@ -205,6 +207,18 @@
             <div class="btns">
               <a class="btn win" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.2.0/Tokenkiln_1.2.0_amd64.AppImage">Download .AppImage<small>Any distribution</small></a>
               <a class="btn line" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.2.0/Tokenkiln_1.2.0_amd64.deb">Download .deb<small>Debian and Ubuntu</small></a>
+            </div>
+          </div>
+          <div class="file" id="linux-arm">
+            <h3>Linux · ARM64</h3>
+            <p><code>Tokenkiln_<span data-ver>1.2.0</span>_aarch64.AppImage</code> · <span data-size="appimage-arm">0.0 MB</span>, any distribution</p>
+            <div class="sha"><code data-sha="appimage-arm">0000000000000000000000000000000000000000000000000000000000000000</code><button class="copy" type="button" data-copy="appimage-arm" hidden>Copy</button></div>
+            <p><code>Tokenkiln_<span data-ver>1.2.0</span>_arm64.deb</code> · <span data-size="deb-arm">0.0 MB</span>, Debian and Ubuntu</p>
+            <div class="sha"><code data-sha="deb-arm">0000000000000000000000000000000000000000000000000000000000000000</code><button class="copy" type="button" data-copy="deb-arm" hidden>Copy</button></div>
+            <ol class="steps"><li>For ARM computers such as a Raspberry Pi 5 or an ARM virtual machine. The steps are the same as for x86_64.</li></ol>
+            <div class="btns">
+              <a class="btn win" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.2.0/Tokenkiln_1.2.0_aarch64.AppImage">Download .AppImage<small>Any distribution</small></a>
+              <a class="btn line" href="https://github.com/MitsuriKan255/tokenkiln/releases/download/v1.2.0/Tokenkiln_1.2.0_arm64.deb">Download .deb<small>Debian and Ubuntu</small></a>
             </div>
           </div>
           <p class="fine">Older versions and release notes: <a href="https://github.com/MitsuriKan255/tokenkiln/releases">all releases on GitHub</a>.</p>

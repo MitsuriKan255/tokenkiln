@@ -11,14 +11,13 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import release_files  # noqa: E402
+
 version, folder = sys.argv[1], pathlib.Path(sys.argv[2])
 page = pathlib.Path(sys.argv[3] if len(sys.argv) > 3 else pathlib.Path(__file__).resolve().parent.parent / "website" / "index.html")
-files = {
-    "mac": folder / f"Tokenkiln_{version}_aarch64.dmg",
-    "win": folder / f"Tokenkiln_{version}_x64-setup.exe",
-    "appimage": folder / f"Tokenkiln_{version}_amd64.AppImage",
-    "deb": folder / f"Tokenkiln_{version}_amd64.deb",
-}
+# the files the page links to: everything but the updater's own archive
+files = {k: folder / f for k, f in release_files.assets(version).items() if k != "mac-update"}
 for f in files.values():
     if not f.is_file():
         sys.exit(f"Missing {f}")

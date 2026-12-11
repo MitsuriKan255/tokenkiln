@@ -1,12 +1,43 @@
-# Builds the Windows installer and the Linux packages. scripts/release.sh starts this workflow,
-# downloads the files and signs them for the updater on the maintainer's machine,
-# so the signing key never leaves it.
-name: Windows and Linux builds
+# Builds every release package: macOS (universal), Windows, and Linux for x86_64 and ARM64.
+# scripts/release.sh starts this workflow, downloads the files and signs them for the updater
+# on the maintainer's machine, so the signing key never leaves it.
+name: Release builds
 
 on:
   workflow_dispatch:
 
 jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the universal app (Apple Silicon and Intel)
+        run: npx --yes @tauri-apps/cli@2.13.0 build --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Collect the .dmg and the updater archive
+        run: |
+          B=src-tauri/target/universal-apple-darwin/release/bundle
+          mkdir out
+          cp "$B"/dmg/*.dmg out/
+          # the same archive Tauri makes for the updater; it gets signed on the maintainer's Mac
+          COPYFILE_DISABLE=1 tar -czf out/Tokenkiln.app.tar.gz -C "$B/macos" Tokenkiln.app
+          lipo -archs "$B/macos/Tokenkiln.app/Contents/MacOS/tokenkiln"
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokenkiln-macos
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
+
   windows:
     runs-on: windows-latest
     steps:
@@ -29,8 +60,16 @@ jobs:
           retention-days: 7
 
   linux:
-    # the oldest supported Ubuntu, so the packages run on older glibc too
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the oldest supported Ubuntu, so the packages run on older glibc too
+          - runner: ubuntu-22.04
+            arch: x64
+          - runner: ubuntu-22.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     env:
       APPIMAGE_EXTRACT_AND_RUN: "1"
     steps:
@@ -38,7 +77,7 @@ jobs:
       - name: Install the system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf file libfuse2
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev patchelf file libfuse2
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -55,7 +94,7 @@ jobs:
           ls -l out
       - uses: actions/upload-artifact@v4
         with:
-          name: tokenkiln-linux
+          name: tokenkiln-linux-${{ matrix.arch }}
           path: out/*
           if-no-files-found: error
           retention-days: 7

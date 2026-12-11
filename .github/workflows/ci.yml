@@ -20,8 +20,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+      - name: Check formatting
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - name: Lint
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - name: Run tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
+
+  scripts-and-ui:
+    # the release helpers and a headless look at the interface with the demo data
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the release helpers
+        run: python3 -m unittest discover -s scripts/tests -v
+      - name: Check the shell scripts
+        run: bash -n scripts/release.sh scripts/ui-smoke.sh
+      - name: Open the interface in headless Chrome
+        run: scripts/ui-smoke.sh

@@ -4,6 +4,26 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.3.0] - 2026-12-11
+
+### Added
+
+- Today's spend in the macOS menu bar or the Windows and Linux system tray, with Open, Refresh and Quit in its menu.
+  With it on, closing the window keeps Tokenkiln running there. On by default on macOS and Windows; a switch in Settings.
+- Export to CSV: every day, agent and model with its cost, saved to your Downloads folder (`⌘E` / `Ctrl+E`).
+- The macOS app is universal, so it runs on Intel Macs too.
+- Linux packages for ARM64 (AppImage and `.deb`).
+
+### Changed
+
+- Tokenkiln runs one exact, tested version of Tokscale (4.25.0) instead of whatever npm publishes as latest.
+- Every package is built on GitHub and signed on the maintainer's Mac.
+- CI checks formatting and lints the Rust code, tests the release helpers and opens the interface in headless Chrome.
+
+### Fixed
+
+- With several Node.js versions in nvm, the newest is used; before, versions were compared as text (v9 came before v22).
+
 ## [1.2.0] - 2026-12-11
 
 ### Added

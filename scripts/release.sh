@@ -5,29 +5,29 @@
 #   PRERELEASE=1 scripts/release.sh    # a pre-release: the in-app updater does not see it
 #
 # Release notes come from the matching CHANGELOG.md section.
-# Needs: the Tauri CLI, the GitHub CLI (logged in) and the updater signing key.
+# Needs: the Tauri CLI (to sign), the GitHub CLI (logged in) and the updater signing key.
 # The key path defaults to ~/.tauri/tokenkiln.key; override it with TAURI_SIGNING_PRIVATE_KEY.
-# macOS is built on this Mac. Windows and Linux are built by the "Windows and Linux builds"
-# workflow on GitHub and signed here, so the key never leaves this machine.
+# Every package is built by the "Release builds" workflow on GitHub (macOS universal, Windows,
+# Linux x86_64 and ARM64) and signed here, so the key never leaves this machine.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 REPO="MitsuriKan255/tokenkiln"
-ARCH="aarch64"
 VERSION=$(python3 -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
 TAG="v$VERSION"
 KEY="${TAURI_SIGNING_PRIVATE_KEY:-$HOME/.tauri/tokenkiln.key}"
 PW="${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}"
-WIN_EXE="Tokenkiln_${VERSION}_x64-setup.exe"
-LIN_APPIMAGE="Tokenkiln_${VERSION}_amd64.AppImage"
-LIN_DEB="Tokenkiln_${VERSION}_amd64.deb"
+# key → file name, from the one list in scripts/release_files.py
+NAMES=$(python3 scripts/release_files.py names "$VERSION")
+name() { awk -v k="$1" '$1 == k {print $2}' <<<"$NAMES"; }
+SIGNED=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import release_files; print(' '.join(release_files.SIGNED))")
 
 [ -f "$KEY" ] || { echo "Signing key not found at $KEY" >&2; exit 1; }
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   echo "Release $TAG already exists. Bump the version in tauri.conf.json and Cargo.toml first." >&2
   exit 1
 fi
-# GitHub builds Windows and Linux from main, so main must be exactly what we release
+# GitHub builds from main, so main must be exactly what we release
 git fetch -q origin main
 if [ -n "$(git status --porcelain)" ] || [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
   echo "Commit and push everything to main first." >&2
@@ -35,7 +35,7 @@ if [ -n "$(git status --porcelain)" ] || [ "$(git rev-parse HEAD)" != "$(git rev
 fi
 HEAD_SHA=$(git rev-parse HEAD)
 
-echo "Starting the Windows and Linux builds on GitHub…"
+echo "Starting the release builds on GitHub…"
 gh workflow run builds.yml --repo "$REPO" --ref main
 RUN=""
 for _ in $(seq 30); do
@@ -44,67 +44,43 @@ for _ in $(seq 30); do
   [ -n "$RUN" ] && break
   sleep 4
 done
-[ -n "$RUN" ] || { echo "Could not find the Windows and Linux build run." >&2; exit 1; }
+[ -n "$RUN" ] || { echo "Could not find the release build run." >&2; exit 1; }
 
-echo "Building Tokenkiln $VERSION for macOS…"
-(cd src-tauri && CI=true TAURI_SIGNING_PRIVATE_KEY="$KEY" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$PW" cargo tauri build)
-
-BUNDLE="src-tauri/target/release/bundle"
-OUT="dist/$TAG"
-rm -rf "$OUT" && mkdir -p "$OUT"
-cp "$BUNDLE/dmg/Tokenkiln_${VERSION}_${ARCH}.dmg" "$OUT/"
-cp "$BUNDLE/macos/Tokenkiln.app.tar.gz" "$OUT/Tokenkiln_${VERSION}_${ARCH}.app.tar.gz"
-cp "$BUNDLE/macos/Tokenkiln.app.tar.gz.sig" "$OUT/Tokenkiln_${VERSION}_${ARCH}.app.tar.gz.sig"
-
-echo "Waiting for the Windows and Linux builds (run $RUN)…"
+echo "Waiting for the builds (run $RUN, about 15 minutes)…"
 gh run watch "$RUN" --repo "$REPO" --exit-status >/dev/null
-gh run download "$RUN" --repo "$REPO" --name tokenkiln-windows --dir "$OUT/win"
-gh run download "$RUN" --repo "$REPO" --name tokenkiln-linux --dir "$OUT/linux"
-mv "$OUT/win/$WIN_EXE" "$OUT/linux/$LIN_APPIMAGE" "$OUT/linux/$LIN_DEB" "$OUT/" && rm -rf "$OUT/win" "$OUT/linux"
-chmod +x "$OUT/$LIN_APPIMAGE"
-for f in "$WIN_EXE" "$LIN_APPIMAGE" "$LIN_DEB"; do
-  (cd src-tauri && cargo tauri signer sign -f "$KEY" -p "$PW" --app-version "$VERSION" "../$OUT/$f" >/dev/null)
+
+OUT="dist/$TAG"
+rm -rf "$OUT" && mkdir -p "$OUT/raw"
+gh run download "$RUN" --repo "$REPO" --dir "$OUT/raw"
+mv "$OUT/raw/tokenkiln-macos/Tokenkiln.app.tar.gz" "$OUT/$(name mac-update)"
+for key in mac win appimage deb appimage-arm deb-arm; do
+  f=$(name "$key")
+  src=$(find "$OUT/raw" -type f -name "$f" | head -1)
+  [ -n "$src" ] || { echo "The builds did not produce $f" >&2; exit 1; }
+  mv "$src" "$OUT/$f"
+done
+rm -rf "$OUT/raw"
+chmod +x "$OUT/$(name appimage)" "$OUT/$(name appimage-arm)"
+for key in $SIGNED; do
+  (cd src-tauri && cargo tauri signer sign -f "$KEY" -p "$PW" --app-version "$VERSION" "../$OUT/$(name "$key")" >/dev/null)
 done
 
 # Release notes: the CHANGELOG section for this version
 awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > "$OUT/notes.md"
 
 # latest.json is what the in-app updater reads
-python3 - "$OUT" "$VERSION" "$ARCH" "$REPO" "$TAG" "$WIN_EXE" "$LIN_APPIMAGE" "$LIN_DEB" <<'PY'
-import json, sys, datetime, pathlib
-out, version, arch, repo, tag, win, appimage, deb = sys.argv[1:]
-o = pathlib.Path(out)
-mac = f"Tokenkiln_{version}_{arch}.app.tar.gz"
-url = lambda f: f"https://github.com/{repo}/releases/download/{tag}/{f}"
-sig = lambda f: (o / (f + ".sig")).read_text().strip()
-notes = (o / "notes.md").read_text().strip() or f"Tokenkiln {version}"
-json.dump({
-    "version": version,
-    "notes": notes,
-    "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    "platforms": {
-        f"darwin-{arch}": {"signature": sig(mac), "url": url(mac)},
-        "windows-x86_64": {"signature": sig(win), "url": url(win)},
-        # the updater looks for "<os>-<arch>-<installer>" first, so .deb installs update with a .deb
-        "linux-x86_64": {"signature": sig(appimage), "url": url(appimage)},
-        "linux-x86_64-deb": {"signature": sig(deb), "url": url(deb)},
-    },
-}, open(o / "latest.json", "w"), indent=2)
-PY
+python3 scripts/release_files.py latest "$OUT" "$VERSION" "$REPO"
+
+UPLOAD=()
+while read -r key f; do
+  UPLOAD+=("$OUT/$f")
+  [ -f "$OUT/$f.sig" ] && UPLOAD+=("$OUT/$f.sig")
+done <<<"$NAMES"
+UPLOAD+=("$OUT/latest.json")
 
 FLAGS=()
 [ -n "${PRERELEASE:-}" ] && FLAGS+=(--prerelease)
-gh release create "$TAG" --repo "$REPO" --title "Tokenkiln $VERSION" --notes-file "$OUT/notes.md" ${FLAGS[@]+"${FLAGS[@]}"} \
-  "$OUT/Tokenkiln_${VERSION}_${ARCH}.dmg" \
-  "$OUT/Tokenkiln_${VERSION}_${ARCH}.app.tar.gz" \
-  "$OUT/Tokenkiln_${VERSION}_${ARCH}.app.tar.gz.sig" \
-  "$OUT/$WIN_EXE" \
-  "$OUT/$WIN_EXE.sig" \
-  "$OUT/$LIN_APPIMAGE" \
-  "$OUT/$LIN_APPIMAGE.sig" \
-  "$OUT/$LIN_DEB" \
-  "$OUT/$LIN_DEB.sig" \
-  "$OUT/latest.json"
+gh release create "$TAG" --repo "$REPO" --title "Tokenkiln $VERSION" --notes-file "$OUT/notes.md" ${FLAGS[@]+"${FLAGS[@]}"} "${UPLOAD[@]}"
 echo "Published $TAG"
 
 # The website links to stable releases only
