@@ -41,7 +41,8 @@ how much did I spend today, this week, this month, on which agent and which mode
 - **Spend per period**: today, the last 7 or 30 days, this month or all time, compared with the period before.
   Today is compared with yesterday *up to the same hour*, so half a day is never compared with a full one.
 - **By agent and by model**: see how the bill splits between Claude Code, Codex, OpenCode and each model they used.
-- **Spend by day or by hour**: stacked bars per agent, with the daily average and a tooltip for every bar.
+- **Spend or tokens by day or by hour**: stacked bars per agent, with the daily average and a tooltip for every bar.
+  The Tokens view also shows Codex cloud usage, which has no price.
 - **When you spend**: a weekday × hour map with your peak hour, busiest day and the 8-hour window where most of the money goes.
 - **Tokens, messages, active time and cost per message** for the selected period.
 - **Today in the menu bar**: today's spend next to the Tokenkiln icon in the macOS menu bar or the system tray

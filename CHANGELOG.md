@@ -4,6 +4,14 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.4.2] - 2026-12-11
+
+### Added
+
+- A Spend / Tokens switch on the chart. The Tokens view stacks each agent's tokens per day or hour, and
+  includes Codex cloud usage, so people who mostly use Codex in the cloud see their days in the chart
+  even though that usage has no price. The app remembers your choice.
+
 ## [1.4.1] - 2026-12-11
 
 ### Added

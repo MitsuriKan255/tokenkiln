@@ -129,7 +129,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:default}
 /* chart */
 .chart-card{display:flex;flex-direction:column}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--text-2)}
-.legend span{display:flex;align-items:center;gap:6px}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chr{display:flex;align-items:center;gap:14px;min-width:0}
+.chr .legend{flex-wrap:wrap;justify-content:flex-end;gap:3px 12px}
+.chart-card .card-h h2{white-space:nowrap}
+.seg.sm{background:var(--field);flex:none}
+.seg.sm button{padding:2px 9px;font-size:11.5px}
 .chart{flex:1;min-height:0;position:relative;margin:6px 14px 10px 6px}
 .chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .chart text{font-size:10.5px;fill:var(--text-3);font-family:-apple-system,"Segoe UI Variable Text","Segoe UI",Inter,Cantarell,Ubuntu,"Noto Sans",sans-serif;font-variant-numeric:tabular-nums}
@@ -443,7 +448,7 @@ function buildLayout() {
     <div class="card rhythm" id="rhythm" style="--d:60ms"></div>
   </section>
   <section class="card chart-card" style="--d:120ms">
-    <div class="card-h"><h2 id="chTitle">Spend by day</h2><div class="legend" id="legend"></div></div>
+    <div class="card-h"><h2 id="chTitle">Spend by day</h2><div class="chr"><div class="legend" id="legend"></div><div class="seg sm" id="metric" role="group" aria-label="Show in the chart"><button data-m="cost">Spend</button><button data-m="tokens">Tokens</button></div></div></div>
     <div class="chart" id="chart"></div>
   </section>
   <section class="row bottom-row">
@@ -553,7 +558,11 @@ function renderStats(cur) {
 }
 
 /* ---------- chart ---------- */
-let lastCur = null, lastB = null, cols = [];
+let lastCur = null, lastB = null, cols = [], metric = localStorage.getItem('tk.metric') === 'tokens' ? 'tokens' : 'cost';
+// chart series: an agent id, "_mixed" for hours with several agents, or "<agent>~cloud" for account tokens
+const segName = k => k.endsWith('~cloud') ? agentName(k.slice(0, -6)) + ' cloud' : agentName(k);
+const segCol = k => k === '_mixed' ? 'var(--text-2)' : agentCol(k.replace('~cloud', ''));
+const segDot = k => k.endsWith('~cloud') ? `<span class="dot ring" style="--c:${segCol(k)}"></span>` : `<span class="dot" style="background:${segCol(k)}"></span>`;
 function niceStep(max) {
   const raw = max / 3, mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
   return [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || mag * 10;
@@ -564,32 +573,42 @@ function drawChart(cur, B, anim) {
   lastCur = cur; lastB = B;
   const el = $('chart'), W = el.clientWidth, H = el.clientHeight;
   if (!W || !H) return;
-  const today = period === 'today';
+  const today = period === 'today', TK = metric === 'tokens';
+  document.querySelectorAll('#metric [data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === metric); b.setAttribute('aria-pressed', b.dataset.m === metric); });
   if (today) {
     const hs = new Map(hoursOf(B.b).map(h => [+h.t.slice(11, 13), h]));
     cols = Array.from({ length: 24 }, (_, i) => {
-      const h = hs.get(i), c = h?.clients?.length === 1 ? h.clients[0] : null;
-      return { label: pad(i) + ':00', tip: `${pad(i)}:00 – ${pad((i + 1) % 24)}:00`, total: h?.cost || 0, msgs: h?.msgs || 0, segs: h && h.cost ? [[c || '_mixed', h.cost]] : [], clients: h?.clients || [] };
+      const h = hs.get(i), c = h?.clients?.length === 1 ? h.clients[0] : null, total = (TK ? h?.tok : h?.cost) || 0;
+      return { label: pad(i) + ':00', tip: `${pad(i)}:00 – ${pad((i + 1) % 24)}:00`, total, msgs: h?.msgs || 0, segs: total ? [[c || '_mixed', total]] : [], clients: h?.clients || [] };
     });
   } else {
     cols = cur.days.map(s => {
-      const d = byDate.get(s), ag = {};
-      for (const [k, v] of Object.entries(d?.byModel || {})) { const c = k.slice(0, k.indexOf(':')); ag[c] = (ag[c] || 0) + v; }
-      return { label: dl(s), tip: `${WD[parse(s).getDay()]}, ${dl(s)}`, total: d?.cost || 0, msgs: d?.messages || 0, segs: Object.entries(ag).filter(([, v]) => v > 0), cloud: Object.entries(d?.cloud || {}).filter(([, v]) => v > 0) };
+      const d = byDate.get(s), ag = {}, cloud = Object.entries(d?.cloud || {}).filter(([, v]) => v > 0);
+      if (TK) {
+        // older saved readings have no tokens per agent: show their local tokens as one block
+        const local = d?.tokensBy || (d ? { _mixed: d.tokens - cloud.reduce((t, [, v]) => t + v, 0) } : {});
+        Object.assign(ag, local);
+        for (const [c, v] of cloud) ag[c + '~cloud'] = v;
+      } else {
+        for (const [k, v] of Object.entries(d?.byModel || {})) { const c = k.slice(0, k.indexOf(':')); ag[c] = (ag[c] || 0) + v; }
+      }
+      return { label: dl(s), tip: `${WD[parse(s).getDay()]}, ${dl(s)}`, total: (TK ? d?.tokens : d?.cost) || 0, msgs: d?.messages || 0, segs: Object.entries(ag).filter(([, v]) => v > 0), cloud: TK ? [] : cloud };
     });
   }
-  const order = Object.keys(cur.agents).sort((a, b) => cur.agents[b] - cur.agents[a]);
+  const sums = {};
+  cols.forEach(c => c.segs.forEach(([a, v]) => { sums[a] = (sums[a] || 0) + v; }));
+  const order = Object.keys(sums).sort((a, b) => sums[b] - sums[a]);
   cols.forEach(c => c.segs.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])));
-  $('chTitle').textContent = today ? 'Spend by hour' : 'Spend by day';
-  $('legend').innerHTML = order.map(c => `<span><i class="dot" style="background:${agentCol(c)}"></i>${esc(agentName(c))}</span>`).join('')
-    + (today && cols.some(c => c.segs[0]?.[0] === '_mixed') ? `<span><i class="dot" style="background:var(--text-2)"></i>Several</span>` : '');
+  $('chTitle').textContent = (TK ? 'Tokens' : 'Spend') + (today ? ' by hour' : ' by day');
+  $('legend').innerHTML = order.map(c => `<span>${segDot(c)}${esc(c === '_mixed' ? (today ? 'Several' : 'All agents') : segName(c))}</span>`).join('');
+  const fmt = (v, dp) => TK ? tok(v) : usd(v, dp);
 
   const max = Math.max(...cols.map(c => c.total), 0);
   const L = 46, R = today ? 6 : 62, T = 10, Bm = 22, iw = W - L - R, ih = H - T - Bm;
   const step = niceStep(max || 1), top = Math.max(step, Math.ceil(max / step - 1e-9) * step);
   const y = v => T + ih - v / top * ih, n = cols.length, slot = iw / n, bw = Math.max(2, Math.min(28, slot * .62));
   let svg = '';
-  for (let k = 0; k * step <= top + 1e-9; k++) { const v = k * step; svg += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 3.5}" text-anchor="end">${usd(v, step >= 1 ? 0 : 2)}</text>`; }
+  for (let k = 0; k * step <= top + 1e-9; k++) { const v = k * step; svg += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 3.5}" text-anchor="end">${TK ? tok(v).replace(/\.0(?=[KMB])/, '') : usd(v, step >= 1 ? 0 : 2)}</text>`; }
   const every = today ? 6 : Math.max(1, Math.ceil(n / 7));
   cols.forEach((c, i) => { if (i % every === 0) svg += `<text x="${L + i * slot + slot / 2}" y="${H - 5}" text-anchor="middle">${c.label}</text>`; });
   cols.forEach((c, i) => {
@@ -597,17 +616,17 @@ function drawChart(cur, B, anim) {
     let acc = 0, g = '';
     c.segs.forEach(([a, v], j) => {
       const y0 = y(acc), h = Math.max(.75, y0 - y(acc + v));
-      const fill = a === '_mixed' ? 'var(--text-2)' : agentCol(a);
-      g += j === c.segs.length - 1 ? `<path d="${roundTop(x, y0 - h, bw, h, Math.min(4, bw / 3))}" fill="${fill}" style="--i:${i}"/>` : `<rect x="${x}" y="${y0 - h}" width="${bw}" height="${h}" fill="${fill}" style="--i:${i}"/>`;
+      const fill = `fill="${segCol(a)}"${a.endsWith('~cloud') ? ' fill-opacity=".45"' : ''}`;
+      g += j === c.segs.length - 1 ? `<path d="${roundTop(x, y0 - h, bw, h, Math.min(4, bw / 3))}" ${fill} style="--i:${i}"/>` : `<rect x="${x}" y="${y0 - h}" width="${bw}" height="${h}" ${fill} style="--i:${i}"/>`;
       acc += v;
     });
     svg += `<g class="col" data-i="${i}" style="--i:${i}">${g}</g>`;
   });
   if (!today && max > 0) {
-    const avg = cur.cost / n, ya = y(avg);
-    svg += `<line class="avg" x1="${L}" x2="${W - R + 4}" y1="${ya}" y2="${ya}"/><text x="${W - R + 10}" y="${ya - 3}">average</text><text class="avgt" x="${W - R + 10}" y="${ya + 10}">${usd(avg)}</text>`;
+    const avg = (TK ? cur.tokens : cur.cost) / n, ya = y(avg);
+    svg += `<line class="avg" x1="${L}" x2="${W - R + 4}" y1="${ya}" y2="${ya}"/><text x="${W - R + 10}" y="${ya - 3}">average</text><text class="avgt" x="${W - R + 10}" y="${ya + 10}">${fmt(avg)}</text>`;
   }
-  if (max === 0) svg += `<text class="none" x="${L + iw / 2}" y="${T + ih / 2}" text-anchor="middle">${today ? 'Nothing spent yet today' : 'Nothing spent in this period'}</text>`;
+  if (max === 0) svg += `<text class="none" x="${L + iw / 2}" y="${T + ih / 2}" text-anchor="middle">${TK ? (today ? 'No tokens yet today' : 'No tokens in this period') : today ? 'Nothing spent yet today' : 'Nothing spent in this period'}</text>`;
   el.classList.toggle('anim', !!anim && !reduced);
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg>`;
   el.dataset.l = L; el.dataset.slot = slot;
@@ -622,11 +641,11 @@ function hoverChart(e) {
   el.querySelector(`.col[data-i="${i}"]`)?.classList.add('on');
   const rows = period === 'today'
     ? c.clients.map(a => `<div class="r"><span class="dot" style="background:${agentCol(a)}"></span>${esc(agentName(a))}</div>`).join('') + `<div class="r">Messages<b class="num">${F0.format(c.msgs)}</b></div>`
-    : c.segs.slice().reverse().map(([a, v]) => `<div class="r"><span class="dot" style="background:${agentCol(a)}"></span>${esc(agentName(a))}<b class="num">${usd(v)}</b></div>`).join('')
+    : c.segs.slice().reverse().map(([a, v]) => `<div class="r">${segDot(a)}${esc(a === '_mixed' ? 'All agents' : segName(a))}<b class="num">${metric === 'tokens' ? tok(v) : usd(v)}</b></div>`).join('')
       + (c.cloud || []).map(([a, v]) => `<div class="r"><span class="dot ring" style="--c:${agentCol(a)}"></span>${esc(agentName(a))} cloud<b class="num">${tok(v)} tokens</b></div>`).join('')
       + (c.msgs ? `<div class="r">Messages<b class="num">${F0.format(c.msgs)}</b></div>` : '');
   const tip = $('tip');
-  tip.innerHTML = `<h4>${esc(c.tip)}</h4><div class="t rd num">${usd(c.total, 2)}</div>${rows}`;
+  tip.innerHTML = `<h4>${esc(c.tip)}</h4><div class="t rd num">${metric === 'tokens' ? tok(c.total) + ' tokens' : usd(c.total, 2)}</div>${rows}`;
   tip.classList.add('show');
   const tw = tip.offsetWidth, th = tip.offsetHeight;
   let x = e.clientX + 14, yy = e.clientY - th - 12;
@@ -705,6 +724,8 @@ function setPeriod(id) {
 }
 document.addEventListener('click', e => {
   const p = e.target.closest('[data-p]'); if (p) return setPeriod(p.dataset.p);
+  const m = e.target.closest('[data-m]');
+  if (m) { if (m.dataset.m !== metric) { metric = m.dataset.m; localStorage.setItem('tk.metric', metric); leaveChart(); if (lastCur) drawChart(lastCur, lastB, true); } return; }
   const a = e.target.closest('[data-act]')?.dataset.act;
   if (a === 'retry') { showState('loading'); refresh(); }
   if (a === 'settings') openSettings();

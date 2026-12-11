@@ -112,15 +112,29 @@ fn round4(x: f64) -> f64 {
     (x * 10000.0).round() / 10000.0
 }
 
+/// All tokens of one hourly entry.
+fn hour_tokens(h: &Value) -> i64 {
+    ["input", "output", "cacheRead", "cacheWrite", "reasoning"]
+        .iter()
+        .map(|k| int(h, k))
+        .sum()
+}
+
+/// All tokens of one client entry (input, output, cache and reasoning).
+fn client_tokens(cl: &Value) -> i64 {
+    cl.get("tokens")
+        .and_then(Value::as_object)
+        .map(|t| t.values().filter_map(Value::as_f64).sum::<f64>() as i64)
+        .unwrap_or(0)
+}
+
 /// Tokens Tokscale found in local Codex logs for one day.
 fn local_codex_tokens(day: &Value) -> i64 {
     arr(day, "clients")
         .iter()
         .filter(|cl| s(cl, "client") == "codex")
-        .filter_map(|cl| cl.get("tokens").and_then(Value::as_object))
-        .flat_map(|t| t.values())
-        .filter_map(Value::as_f64)
-        .sum::<f64>() as i64
+        .map(client_tokens)
+        .sum()
 }
 
 /// Days with cost per "client:model", plus hourly cost for the today view.
@@ -130,17 +144,21 @@ fn build(graph: &Value, hourly: &Value, cloud: Option<&BTreeMap<String, i64>>) -
     let mut days: Vec<Value> = contributions
         .iter()
         .map(|c| {
-            let mut by_model = Map::new();
+            let (mut by_model, mut tokens_by) = (Map::new(), Map::new());
             for cl in arr(c, "clients") {
                 let key = format!("{}:{}", s(cl, "client"), s(cl, "modelId"));
                 let prev = by_model.get(&key).and_then(Value::as_f64).unwrap_or(0.0);
                 by_model.insert(key, json!(round4(prev + num(cl, "cost"))));
+                let client = s(cl, "client").to_string();
+                let prev = tokens_by.get(&client).and_then(Value::as_i64).unwrap_or(0);
+                tokens_by.insert(client, json!(prev + client_tokens(cl)));
             }
             let t = c.get("totals").cloned().unwrap_or(Value::Null);
             json!({
                 "date": s(c, "date"), "cost": round4(num(&t, "cost")),
                 "tokens": int(&t, "tokens"), "messages": int(&t, "messages"),
                 "activeMs": int(c, "activeTimeMs"), "byModel": by_model,
+                "tokensBy": tokens_by,
             })
         })
         .collect();
@@ -156,7 +174,7 @@ fn build(graph: &Value, hourly: &Value, cloud: Option<&BTreeMap<String, i64>>) -
                 }
                 None if total > 0 => days.push(json!({
                     "date": date, "cost": 0, "tokens": total, "messages": 0,
-                    "activeMs": 0, "byModel": {}, "cloud": { "codex": total },
+                    "activeMs": 0, "byModel": {}, "tokensBy": {}, "cloud": { "codex": total },
                 })),
                 None => {}
             }
@@ -168,6 +186,7 @@ fn build(graph: &Value, hourly: &Value, cloud: Option<&BTreeMap<String, i64>>) -
         .map(|h| {
             json!({
                 "t": s(h, "hour"), "cost": round4(num(h, "cost")), "msgs": int(h, "messageCount"),
+                "tok": hour_tokens(h),
                 "clients": h.get("clients").cloned().unwrap_or(json!([])),
             })
         })
@@ -735,12 +754,15 @@ mod tests {
         let graph = json!({"meta":{"version":"x","dateRange":{"start":"2026-12-01","end":"2026-12-01"}},
             "contributions":[{"date":"2026-12-01","totals":{"tokens":20,"cost":3.0,"messages":5},"activeTimeMs":60000,
               "clients":[{"client":"claude","modelId":"m1","cost":1.0},{"client":"codex","modelId":"m2","cost":1.5},{"client":"codex","modelId":"m2","cost":0.5}]}]});
-        let hourly = json!({"entries":[{"hour":"2026-12-01 10:00","cost":1.23456,"messageCount":4,"clients":["claude"]}]});
+        let hourly = json!({"entries":[{"hour":"2026-12-01 10:00","cost":1.23456,"messageCount":4,"clients":["claude"]},
+            {"hour":"2026-12-01 11:00","cost":0.5,"messageCount":1,"clients":["codex"],"input":10,"output":5,"cacheRead":100,"cacheWrite":3}]});
         let out = build(&graph, &hourly, None);
         assert_eq!(out["days"][0]["byModel"]["codex:m2"], 2.0);
         assert_eq!(out["days"][0]["byModel"]["claude:m1"], 1.0);
         assert_eq!(out["days"][0]["activeMs"], 60000);
         assert_eq!(out["hours"][0]["cost"], 1.2346);
+        assert_eq!(out["hours"][0]["tok"], 0);
+        assert_eq!(out["hours"][1]["tok"], 118);
         assert_eq!(out["hours"][0]["clients"][0], "claude");
         assert_eq!(out["range"]["start"], "2026-12-01");
     }
@@ -772,6 +794,9 @@ mod tests {
         assert_eq!(d[1]["cloud"]["codex"], 50);
         assert_eq!(d[1]["tokens"], 550);
         assert!(d[2].get("cloud").is_none());
+        assert_eq!(d[1]["tokensBy"]["codex"], 100);
+        assert_eq!(d[1]["tokensBy"]["claude"], 999);
+        assert_eq!(d[0]["tokensBy"], json!({}));
         assert_eq!(d[2]["tokens"], 200);
     }
 
