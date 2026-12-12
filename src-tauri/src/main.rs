@@ -78,9 +78,11 @@ fn tokscale_path() -> Result<PathBuf, String> {
 /// Apps opened from the Dock, Finder or a desktop launcher do not get the variables people set in
 /// their shell startup files, such as CODEX_HOME or CLAUDE_CONFIG_DIR, which move an agent's logs.
 /// Tokscale needs them to find those logs, so they are read once from the user's login shell.
+#[cfg_attr(not(unix), allow(dead_code))] // used on macOS and Linux only
 const ENV_MARK: &str = "__TOKENKILN_ENV__";
 
 /// Variables that describe the shell session itself, not where an agent keeps its data.
+#[cfg_attr(not(unix), allow(dead_code))] // used on macOS and Linux only
 fn session_var(k: &str) -> bool {
     matches!(
         k,
@@ -101,6 +103,7 @@ fn session_var(k: &str) -> bool {
 }
 
 /// The `env -0` dump printed after the marker; whatever the startup files printed before is ignored.
+#[cfg_attr(not(unix), allow(dead_code))] // used on macOS and Linux only
 fn parse_env_dump(out: &[u8]) -> Vec<(String, String)> {
     let text = String::from_utf8_lossy(out);
     let Some(i) = text.rfind(ENV_MARK) else {
@@ -116,6 +119,7 @@ fn parse_env_dump(out: &[u8]) -> Vec<(String, String)> {
 }
 
 /// The shell's variables this process lacks, plus PATH with the shell's extra folders appended.
+#[cfg_attr(not(unix), allow(dead_code))] // used on macOS and Linux only
 fn missing_env(
     shell: &[(String, String)],
     current: &dyn Fn(&str) -> Option<String>,
