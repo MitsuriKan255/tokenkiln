@@ -432,6 +432,8 @@ function render(anim) {
   renderRhythm(B);
   renderModels(cur);
   renderStats(cur);
+  // until you pick one, the chart shows tokens when most of the period is unpriced Codex cloud work
+  if (!localStorage.getItem('tk.metric')) metric = cur.cloudTokens > cur.tokens / 2 ? 'tokens' : 'cost';
   drawChart(cur, B, anim);
   updatedText();
 }
@@ -832,7 +834,7 @@ function renderSettings() {
   </div></div>
   <div class="grp"><h3>Data</h3><div class="rows">
     ${row('Codex cloud usage', `Asks your own Codex for your account’s usage, so cloud tasks and other computers show up too. It goes over the internet, through Codex and your sign-in. Shown in tokens, without a price.${cloudStatus()}`, sw('codexCloud', SET.codexCloud))}
-    ${row('Export usage', 'Every day as a CSV file: date, agent, model and cost in US dollars. It goes to your Downloads folder.', `<button class="lbtn" data-act="export">Export CSV</button>`)}
+    ${row('Export usage', 'Every day as a CSV file: date, agent, model, cost in US dollars and tokens. It goes to your Downloads folder.', `<button class="lbtn" data-act="export">Export CSV</button>`)}
     ${row('Saved reading', 'Tokenkiln keeps the last reading on this computer so it opens instantly. Nothing leaves it.', `<button class="lbtn" data-act="clear">Clear</button>`)}
   </div></div>
   <div class="grp"><h3>About</h3><div class="rows">

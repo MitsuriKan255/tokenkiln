@@ -4,6 +4,23 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.5.0] - 2026-12-12
+
+### Added
+
+- On macOS and Linux, Tokenkiln now reads the variables from your shell's startup files (such as `CODEX_HOME`
+  or `CLAUDE_CONFIG_DIR`) when it is opened from the Dock, Finder or a desktop launcher, so agents whose logs
+  you moved are found. It also uses your shell's PATH to find Codex.
+- The chart opens in Tokens when most of the period is Codex cloud usage, until you pick a view yourself.
+- The CSV export has a tokens column, and Codex cloud usage comes as its own rows (model "cloud", no cost).
+- CI now checks on macOS, Windows and Linux that the bundled Tokscale reads sample logs of Claude Code, Codex
+  and Gemini CLI.
+
+### Changed
+
+- Codex cloud is more accurate around midnight. Your Codex account and the local logs can put the same work on
+  neighbouring days, so a surplus on one day is first set against a shortfall on the day before or after.
+
 ## [1.4.2] - 2026-12-11
 
 ### Added

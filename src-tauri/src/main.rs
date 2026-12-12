@@ -73,11 +73,155 @@ fn tokscale_path() -> Result<PathBuf, String> {
     }
 }
 
+/* ---------- the user's shell variables (macOS and Linux) ---------- */
+
+/// Apps opened from the Dock, Finder or a desktop launcher do not get the variables people set in
+/// their shell startup files, such as CODEX_HOME or CLAUDE_CONFIG_DIR, which move an agent's logs.
+/// Tokscale needs them to find those logs, so they are read once from the user's login shell.
+const ENV_MARK: &str = "__TOKENKILN_ENV__";
+
+/// Variables that describe the shell session itself, not where an agent keeps its data.
+fn session_var(k: &str) -> bool {
+    matches!(
+        k,
+        "PWD" | "OLDPWD" | "SHLVL" | "_" | "TERM" | "COLUMNS" | "LINES" | "PS1" | "PS2" | "PROMPT"
+    ) || [
+        "TERM_",
+        "TMUX",
+        "DYLD_",
+        "LD_",
+        "ZSH",
+        "P9K",
+        "POWERLEVEL",
+        "ITERM",
+        "VSCODE_",
+    ]
+    .iter()
+    .any(|p| k.starts_with(p))
+}
+
+/// The `env -0` dump printed after the marker; whatever the startup files printed before is ignored.
+fn parse_env_dump(out: &[u8]) -> Vec<(String, String)> {
+    let text = String::from_utf8_lossy(out);
+    let Some(i) = text.rfind(ENV_MARK) else {
+        return Vec::new();
+    };
+    text[i + ENV_MARK.len()..]
+        .trim_start_matches('\n')
+        .split('\0')
+        .filter_map(|e| e.split_once('='))
+        .filter(|(k, _)| !k.is_empty() && !k.contains(char::is_whitespace))
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect()
+}
+
+/// The shell's variables this process lacks, plus PATH with the shell's extra folders appended.
+fn missing_env(
+    shell: &[(String, String)],
+    current: &dyn Fn(&str) -> Option<String>,
+) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = shell
+        .iter()
+        .filter(|(k, _)| k != "PATH" && !session_var(k) && current(k).is_none())
+        .cloned()
+        .collect();
+    if let Some((_, shell_path)) = shell.iter().find(|(k, _)| k == "PATH") {
+        let mine = current("PATH").unwrap_or_default();
+        let mut dirs: Vec<&str> = mine.split(':').filter(|d| !d.is_empty()).collect();
+        for d in shell_path.split(':') {
+            if !d.is_empty() && !dirs.contains(&d) {
+                dirs.push(d);
+            }
+        }
+        out.push(("PATH".into(), dirs.join(":")));
+    }
+    out
+}
+
+#[cfg(unix)]
+fn read_shell_env() -> Vec<(String, String)> {
+    use std::io::Read;
+    use std::process::Stdio;
+    let shell = std::env::var("SHELL")
+        .ok()
+        .filter(|s| Path::new(s).is_absolute() && Path::new(s).is_file())
+        .unwrap_or_else(|| "/bin/sh".into());
+    let script = format!("printf '\\n{ENV_MARK}\\n'; exec /usr/bin/env -0");
+    let Ok(mut child) = Command::new(&shell)
+        .args(["-ilc", &script])
+        .current_dir(home())
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return Vec::new();
+    };
+    let mut stdout = child.stdout.take();
+    let reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(o) = stdout.as_mut() {
+            let _ = o.read_to_end(&mut buf);
+        }
+        buf
+    });
+    // a startup file that waits for input or starts tmux must not hold Tokenkiln up
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(50))
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Vec::new();
+            }
+        }
+    }
+    reader
+        .join()
+        .map(|b| parse_env_dump(&b))
+        .unwrap_or_default()
+}
+
+/// Extra variables for every Tokscale run (none on Windows, where apps get the user's variables).
+fn agent_env() -> &'static [(String, String)] {
+    static ENV: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+    ENV.get_or_init(|| {
+        #[cfg(unix)]
+        {
+            missing_env(&read_shell_env(), &|k| std::env::var(k).ok())
+        }
+        #[cfg(not(unix))]
+        {
+            Vec::new()
+        }
+    })
+}
+
+/// PATH as Tokscale sees it: this process's, plus the shell's folders on macOS and Linux.
+fn agent_path() -> Option<std::ffi::OsString> {
+    agent_env()
+        .iter()
+        .find(|(k, _)| k == "PATH")
+        .map(|(_, v)| v.into())
+        .or_else(|| std::env::var_os("PATH"))
+}
+
+/// The bundled Tokscale, with the user's shell variables.
+fn tokscale_cmd() -> Result<Command, String> {
+    let mut cmd = quiet(&tokscale_path()?);
+    cmd.envs(agent_env().iter().map(|(k, v)| (k, v)))
+        .current_dir(home());
+    Ok(cmd)
+}
+
 fn tokscale(args: &[&str]) -> Result<Value, String> {
-    let out = quiet(&tokscale_path()?)
+    let out = tokscale_cmd()?
         .args(args)
         .args(["--offline", "--no-spinner"])
-        .current_dir(home())
         .output()
         .map_err(|e| format!("Could not run Tokscale: {e}"))?;
     if !out.status.success() {
@@ -137,6 +281,50 @@ fn local_codex_tokens(day: &Value) -> i64 {
         .sum()
 }
 
+/// Days since 1970-01-01 for a "YYYY-MM-DD" date (days_from_civil), to tell neighbouring days apart.
+fn day_number(date: &str) -> Option<i64> {
+    let mut it = date.splitn(3, '-').map(|p| p.parse::<i64>().ok());
+    let (y, m, d) = (it.next()??, it.next()??, it.next()??);
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    Some(era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468)
+}
+
+/// Account tokens that the local Codex logs lack, per day.
+/// The account cuts days in its own time zone, so work near midnight can land a day earlier or later
+/// than in the local logs: a surplus on one day is first set against a shortfall on the next or the
+/// previous day, and only what is left counts as cloud usage.
+fn cloud_extra(
+    account: &BTreeMap<String, i64>,
+    local: &BTreeMap<String, i64>,
+) -> BTreeMap<String, i64> {
+    let dates: std::collections::BTreeSet<&String> = account.keys().chain(local.keys()).collect();
+    let dates: Vec<&String> = dates.into_iter().collect();
+    let mut diff: Vec<i64> = dates
+        .iter()
+        .map(|d| account.get(*d).copied().unwrap_or(0) - local.get(*d).copied().unwrap_or(0))
+        .collect();
+    for i in 1..dates.len() {
+        let next_day = match (day_number(dates[i - 1]), day_number(dates[i])) {
+            (Some(a), Some(b)) => b - a == 1,
+            _ => false,
+        };
+        if next_day && (diff[i - 1] > 0) != (diff[i] > 0) && diff[i - 1] != 0 && diff[i] != 0 {
+            let m = diff[i - 1].abs().min(diff[i].abs());
+            diff[i - 1] -= m * diff[i - 1].signum();
+            diff[i] -= m * diff[i].signum();
+        }
+    }
+    dates
+        .into_iter()
+        .zip(diff)
+        .filter(|(d, x)| *x > 0 && account.contains_key(*d))
+        .map(|(d, x)| (d.clone(), x))
+        .collect()
+}
+
 /// Days with cost per "client:model", plus hourly cost for the today view.
 /// `cloud` holds Codex account tokens per day; what local logs lack shows up as `cloud.codex`.
 fn build(graph: &Value, hourly: &Value, cloud: Option<&BTreeMap<String, i64>>) -> Value {
@@ -144,11 +332,14 @@ fn build(graph: &Value, hourly: &Value, cloud: Option<&BTreeMap<String, i64>>) -
     let mut days: Vec<Value> = contributions
         .iter()
         .map(|c| {
-            let (mut by_model, mut tokens_by) = (Map::new(), Map::new());
+            let (mut by_model, mut tokens_by, mut tok_by_model) =
+                (Map::new(), Map::new(), Map::new());
             for cl in arr(c, "clients") {
                 let key = format!("{}:{}", s(cl, "client"), s(cl, "modelId"));
                 let prev = by_model.get(&key).and_then(Value::as_f64).unwrap_or(0.0);
-                by_model.insert(key, json!(round4(prev + num(cl, "cost"))));
+                by_model.insert(key.clone(), json!(round4(prev + num(cl, "cost"))));
+                let prev = tok_by_model.get(&key).and_then(Value::as_i64).unwrap_or(0);
+                tok_by_model.insert(key, json!(prev + client_tokens(cl)));
                 let client = s(cl, "client").to_string();
                 let prev = tokens_by.get(&client).and_then(Value::as_i64).unwrap_or(0);
                 tokens_by.insert(client, json!(prev + client_tokens(cl)));
@@ -158,25 +349,26 @@ fn build(graph: &Value, hourly: &Value, cloud: Option<&BTreeMap<String, i64>>) -
                 "date": s(c, "date"), "cost": round4(num(&t, "cost")),
                 "tokens": int(&t, "tokens"), "messages": int(&t, "messages"),
                 "activeMs": int(c, "activeTimeMs"), "byModel": by_model,
-                "tokensBy": tokens_by,
+                "tokensBy": tokens_by, "tokByModel": tok_by_model,
             })
         })
         .collect();
     if let Some(cloud) = cloud {
-        for (date, &total) in cloud {
+        let local: BTreeMap<String, i64> = contributions
+            .iter()
+            .map(|c| (s(c, "date").to_string(), local_codex_tokens(c)))
+            .collect();
+        for (date, extra) in cloud_extra(cloud, &local) {
             match contributions.iter().position(|c| s(c, "date") == date) {
                 Some(i) => {
-                    let extra = total - local_codex_tokens(&contributions[i]);
-                    if extra > 0 {
-                        days[i]["cloud"] = json!({ "codex": extra });
-                        days[i]["tokens"] = json!(int(&days[i], "tokens") + extra);
-                    }
+                    days[i]["cloud"] = json!({ "codex": extra });
+                    days[i]["tokens"] = json!(int(&days[i], "tokens") + extra);
                 }
-                None if total > 0 => days.push(json!({
-                    "date": date, "cost": 0, "tokens": total, "messages": 0,
-                    "activeMs": 0, "byModel": {}, "tokensBy": {}, "cloud": { "codex": total },
+                None => days.push(json!({
+                    "date": date, "cost": 0, "tokens": extra, "messages": 0,
+                    "activeMs": 0, "byModel": {}, "tokensBy": {}, "tokByModel": {},
+                    "cloud": { "codex": extra },
                 })),
-                None => {}
             }
         }
         days.sort_by(|a, b| s(a, "date").cmp(s(b, "date")));
@@ -216,11 +408,8 @@ fn sync_antigravity() {
     if !uses_antigravity {
         return;
     }
-    if let Ok(path) = tokscale_path() {
-        let _ = quiet(&path)
-            .args(["antigravity", "sync", "--no-spinner"])
-            .current_dir(home())
-            .output();
+    if let Ok(mut cmd) = tokscale_cmd() {
+        let _ = cmd.args(["antigravity", "sync", "--no-spinner"]).output();
     }
 }
 
@@ -294,7 +483,7 @@ fn find_codex() -> Option<PathBuf> {
     if let Some(p) = codex_app_files().into_iter().find(|p| p.is_file()) {
         return Some(p);
     }
-    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+    let mut dirs: Vec<PathBuf> = agent_path()
         .map(|p| std::env::split_paths(&p).collect())
         .unwrap_or_default();
     dirs.extend(codex_extra_dirs());
@@ -307,13 +496,12 @@ fn find_codex() -> Option<PathBuf> {
 fn codex_account() -> Result<BTreeMap<String, i64>, String> {
     let codex = find_codex().ok_or("Codex was not found on this computer.")?;
     let mut paths: Vec<PathBuf> = codex.parent().map(Path::to_path_buf).into_iter().collect();
-    if let Some(p) = std::env::var_os("PATH") {
+    if let Some(p) = agent_path() {
         paths.extend(std::env::split_paths(&p));
     }
     let path = std::env::join_paths(paths).map_err(|e| e.to_string())?;
-    let out = quiet(&tokscale_path()?)
+    let out = tokscale_cmd()?
         .args(["codex", "activity", "--json", "--no-spinner"])
-        .current_dir(home())
         .env("PATH", path)
         .output()
         .map_err(|e| format!("Could not run Tokscale: {e}"))?;
@@ -499,27 +687,39 @@ fn csv_cell(v: &str) -> String {
     }
 }
 
-/// Every day as rows of date, agent, model and cost in US dollars, oldest first.
+/// Every day as rows of date, agent, model, cost in US dollars and tokens, oldest first.
+/// Codex cloud usage comes as model "cloud" with no cost, since the account gives no model.
 fn usage_csv(days: &[Value]) -> String {
     let mut days: Vec<&Value> = days.iter().collect();
     days.sort_by(|a, b| s(a, "date").cmp(s(b, "date")));
-    let mut out = String::from("date,agent,model,cost_usd\n");
+    let mut out = String::from("date,agent,model,cost_usd,tokens\n");
     for d in days {
-        let Some(models) = d.get("byModel").and_then(Value::as_object) else {
-            continue;
-        };
-        let mut keys: Vec<&String> = models.keys().collect();
-        keys.sort();
-        for k in keys {
-            let (agent, model) = k.split_once(':').unwrap_or((k, ""));
-            let cost = models[k].as_f64().unwrap_or(0.0);
-            out += &format!(
-                "{},{},{},{:.4}\n",
-                csv_cell(s(d, "date")),
-                csv_cell(agent),
-                csv_cell(model),
-                cost
-            );
+        let date = csv_cell(s(d, "date"));
+        if let Some(models) = d.get("byModel").and_then(Value::as_object) {
+            let mut keys: Vec<&String> = models.keys().collect();
+            keys.sort();
+            for k in keys {
+                let (agent, model) = k.split_once(':').unwrap_or((k, ""));
+                let cost = models[k].as_f64().unwrap_or(0.0);
+                let tokens = d
+                    .get("tokByModel")
+                    .and_then(|t| t.get(k.as_str()))
+                    .and_then(Value::as_i64)
+                    .map(|t| t.to_string())
+                    .unwrap_or_default();
+                out += &format!(
+                    "{date},{},{},{cost:.4},{tokens}\n",
+                    csv_cell(agent),
+                    csv_cell(model)
+                );
+            }
+        }
+        if let Some(cloud) = d.get("cloud").and_then(Value::as_object) {
+            for (agent, tokens) in cloud {
+                if let Some(t) = tokens.as_i64().filter(|t| *t > 0) {
+                    out += &format!("{date},{},cloud,,{t}\n", csv_cell(agent));
+                }
+            }
         }
     }
     out
@@ -714,6 +914,8 @@ fn main() {
             std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
         }
     }
+    // read the shell's variables while the window opens, not when the first reading needs them
+    std::thread::spawn(agent_env);
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(TrayState::default())
@@ -791,8 +993,9 @@ mod tests {
         assert_eq!(d[0]["cost"], 0);
         assert_eq!(d[0]["tokens"], 7);
         assert_eq!(d[0]["cloud"]["codex"], 7);
-        assert_eq!(d[1]["cloud"]["codex"], 50);
-        assert_eq!(d[1]["tokens"], 550);
+        // 50 more than the local logs, less the 20 the next day is short of
+        assert_eq!(d[1]["cloud"]["codex"], 30);
+        assert_eq!(d[1]["tokens"], 530);
         assert!(d[2].get("cloud").is_none());
         assert_eq!(d[1]["tokensBy"]["codex"], 100);
         assert_eq!(d[1]["tokensBy"]["claude"], 999);
@@ -844,11 +1047,104 @@ mod tests {
         ];
         assert_eq!(
             usage_csv(&days),
-            "date,agent,model,cost_usd\n\
-             2026-12-01,claude,opus-5,0.1235\n\
-             2026-12-02,claude,opus-5,2.2500\n\
-             2026-12-02,codex,gpt-6,1.5000\n"
+            "date,agent,model,cost_usd,tokens\n\
+             2026-12-01,claude,opus-5,0.1235,\n\
+             2026-12-02,claude,opus-5,2.2500,\n\
+             2026-12-02,codex,gpt-6,1.5000,\n"
         );
+    }
+
+    #[test]
+    fn csv_has_tokens_and_cloud_rows() {
+        let days = vec![json!({"date":"2026-12-01","byModel":{"codex:gpt-6":1.5},
+            "tokByModel":{"codex:gpt-6":1200},"cloud":{"codex":5000}})];
+        assert_eq!(
+            usage_csv(&days),
+            "date,agent,model,cost_usd,tokens\n\
+             2026-12-01,codex,gpt-6,1.5000,1200\n\
+             2026-12-01,codex,cloud,,5000\n"
+        );
+    }
+
+    #[test]
+    fn shell_env_dump_skips_startup_noise() {
+        let dump = b"Welcome!\n__TOKENKILN_ENV__\nCODEX_HOME=/data/codex\0PATH=/opt/bin:/usr/bin\0EMPTY=\0SHLVL=2\0";
+        let env = parse_env_dump(dump);
+        assert_eq!(env[0], ("CODEX_HOME".into(), "/data/codex".into()));
+        assert_eq!(env.len(), 4);
+        assert!(parse_env_dump(b"no marker here").is_empty());
+    }
+
+    #[test]
+    fn only_missing_shell_variables_are_added() {
+        let shell: Vec<(String, String)> = [
+            ("CODEX_HOME", "/data/codex"),
+            ("HOME", "/Users/x"),
+            ("SHLVL", "2"),
+            ("DYLD_INSERT_LIBRARIES", "/x"),
+            ("PATH", "/opt/homebrew/bin:/usr/bin"),
+        ]
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+        let current = |k: &str| match k {
+            "HOME" => Some("/Users/x".to_string()),
+            "PATH" => Some("/usr/bin:/bin".to_string()),
+            _ => None,
+        };
+        let out = missing_env(&shell, &current);
+        assert_eq!(
+            out,
+            vec![
+                ("CODEX_HOME".to_string(), "/data/codex".to_string()),
+                (
+                    "PATH".to_string(),
+                    "/usr/bin:/bin:/opt/homebrew/bin".to_string()
+                ),
+            ]
+        );
+    }
+
+    /// Runs the real login shell; `cargo test -- --ignored` on a Mac or Linux machine.
+    #[cfg(unix)]
+    #[test]
+    #[ignore]
+    fn reads_the_login_shell() {
+        let env = read_shell_env();
+        assert!(env.iter().any(|(k, _)| k == "HOME"), "{env:?}");
+        assert!(env.iter().any(|(k, _)| k == "PATH"));
+    }
+
+    #[test]
+    fn day_numbers_follow_the_calendar() {
+        assert_eq!(day_number("1970-01-01"), Some(0));
+        assert_eq!(
+            day_number("2026-03-01").unwrap() - day_number("2026-02-28").unwrap(),
+            1
+        );
+        assert_eq!(
+            day_number("2025-01-01").unwrap() - day_number("2024-12-31").unwrap(),
+            1
+        );
+        assert_eq!(day_number("nope"), None);
+    }
+
+    #[test]
+    fn cloud_extra_nets_neighbouring_days() {
+        let m = |v: &[(&str, i64)]| -> BTreeMap<String, i64> {
+            v.iter().map(|(d, x)| (d.to_string(), *x)).collect()
+        };
+        // 30 tokens slipped from the 2nd into the 1st across midnight: nothing is cloud
+        let account = m(&[("2026-12-01", 130), ("2026-12-02", 70)]);
+        let local = m(&[("2026-12-01", 100), ("2026-12-02", 100)]);
+        assert!(cloud_extra(&account, &local).is_empty());
+        // a real cloud day stays whole, and days two apart are not netted
+        let account = m(&[("2026-12-01", 500), ("2026-12-03", 10)]);
+        let local = m(&[("2026-12-03", 60)]);
+        assert_eq!(cloud_extra(&account, &local), m(&[("2026-12-01", 500)]));
+        // only cloud, no local logs at all
+        let account = m(&[("2026-12-05", 9)]);
+        assert_eq!(cloud_extra(&account, &BTreeMap::new()), account);
     }
 
     #[test]

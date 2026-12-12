@@ -47,7 +47,8 @@ how much did I spend today, this week, this month, on which agent and which mode
 - **Tokens, messages, active time and cost per message** for the selected period.
 - **Today in the menu bar**: today's spend next to the Tokenkiln icon in the macOS menu bar or the system tray
   (on Windows, point at the icon). Closing the window keeps it there; quit from its menu. On by default on macOS and Windows.
-- **Export to CSV**: every day, agent and model with its cost in US dollars, saved to your Downloads folder (`⌘E` / `Ctrl+E`).
+- **Export to CSV**: every day, agent and model with its cost in US dollars and its tokens, saved to your Downloads
+  folder (`⌘E` / `Ctrl+E`).
 - **Settings**: start-up period, automatic refresh, appearance (system, light or dark), currency with your own exchange rate,
   cents on or off, and the first day of the week.
 - **Built-in updater**: checks GitHub Releases, verifies the signature of the download and restarts into the new version.

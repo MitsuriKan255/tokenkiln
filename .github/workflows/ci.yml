@@ -28,6 +28,9 @@ jobs:
       - name: Fetch the Tokscale program the app bundles
         shell: bash
         run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} scripts/fetch_tokscale.py
+      - name: Read sample logs of each agent with the bundled Tokscale
+        shell: bash
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} scripts/smoke_read.py
       - name: Check formatting
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - name: Lint
