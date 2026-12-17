@@ -125,7 +125,9 @@ Tokscale 4.25.0 ships inside the app, next to Tokenkiln's own program. Both read
 The last reading is kept on your computer so the window opens instantly, then refreshes in the background.
 
 Costs are **estimates at API list prices** from Tokscale. If you use a subscription plan, they show what the same
-usage would cost through the API, not what you pay.
+usage would cost through the API, not what you pay. The price lists come inside the app, taken on the day it was
+built, so they need no internet; each update brings newer ones. If you also use the Tokscale command and it has
+fetched newer prices, Tokenkiln keeps those.
 
 ### Privacy and network use
 

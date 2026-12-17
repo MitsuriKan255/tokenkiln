@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Tokenkiln",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "identifier": "io.github.mitsurikan255.tokenkiln",
   "build": {
     "frontendDist": "../ui"
@@ -49,6 +49,11 @@
     "externalBin": [
       "binaries/tokscale"
     ],
+    "resources": {
+      "binaries/pricing/pricing-litellm.json": "pricing/pricing-litellm.json",
+      "binaries/pricing/pricing-models-dev.json": "pricing/pricing-models-dev.json",
+      "binaries/pricing/pricing-openrouter.json": "pricing/pricing-openrouter.json"
+    },
     "category": "DeveloperTool",
     "shortDescription": "What your AI coding agents spend",
     "copyright": "Copyright 2026 MitsuriKan255. Licensed under Apache-2.0.",

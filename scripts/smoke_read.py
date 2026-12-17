@@ -109,15 +109,21 @@ def main():
         home, config = tmp / "home", tmp / "config"
         home.mkdir()
         config.mkdir()
+        # the price lists the app ships, as Tokenkiln puts them in Tokscale's cache on a new computer
+        prices = binary.parent / "pricing"
+        if not prices.is_dir():
+            raise SystemExit(f"FAIL: {prices} is missing; run scripts/fetch_tokscale.py first")
+        shutil.copytree(prices, config / "cache")
         for make in AGENTS.values():
             make(home)
         env = child_env(home, config)
 
         clients = {c["client"]: c for c in run(binary, ["clients", "--json"], home, env).get("clients", [])}
         graph = run(binary, ["graph"], home, env)
-        tokens = {}
+        tokens, cost = {}, {}
         for day in graph.get("contributions", []):
             for c in day.get("clients", []):
+                cost[c["client"]] = cost.get(c["client"], 0) + (c.get("cost") or 0)
                 t = c.get("tokens", 0)
                 if isinstance(t, dict):
                     t = sum(v for v in t.values() if isinstance(v, (int, float)))
@@ -127,14 +133,16 @@ def main():
         for agent in AGENTS:
             count = clients.get(agent, {}).get("messageCount", 0)
             total = tokens.get(agent, 0)
-            print(f"{agent:8} messages={count} tokens={total}")
+            print(f"{agent:8} messages={count} tokens={total} cost=${cost.get(agent, 0):.6f}")
             if count <= 0:
                 failures.append(f"{agent}: `clients` found no messages")
             if total <= 0:
                 failures.append(f"{agent}: `graph` shows no tokens")
+            if cost.get(agent, 0) <= 0:
+                failures.append(f"{agent}: `graph` shows no cost with the bundled prices")
         if failures:
             raise SystemExit("FAIL: Tokscale could not read sample logs:\n  " + "\n  ".join(failures))
-        print("OK: every sample agent was read by the bundled Tokscale")
+        print("OK: every sample agent was read and priced by the bundled Tokscale")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

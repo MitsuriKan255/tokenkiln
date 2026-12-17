@@ -4,6 +4,15 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.5.1] - 2026-12-17
+
+### Fixed
+
+- On a computer that had never run Tokscale with internet, Codex, Antigravity and most other agents showed their
+  tokens but $0 spent: Tokenkiln reads offline, and Tokscale had no price lists to work from. The app now ships
+  the price lists from the day it was built and puts them where Tokscale looks, unless newer ones are already
+  there. Nothing new goes over the internet.
+
 ## [1.5.0] - 2026-12-12
 
 ### Added

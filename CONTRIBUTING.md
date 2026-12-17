@@ -42,7 +42,7 @@ python3 -m http.server 8000
 2. Make your change and run `cargo test`, `cargo fmt` and `cargo clippy` in `src-tauri`.
    If you touch the release scripts, run `python3 -m unittest discover -s scripts/tests` from the repository root.
    `python3 scripts/smoke_read.py` checks that the bundled Tokscale still reads sample logs of Claude Code, Codex
-   and Gemini CLI; CI runs it on macOS, Windows and Linux.
+   and Gemini CLI and prices them with the bundled price lists; CI runs it on macOS, Windows and Linux.
 3. Open a pull request that explains what changed and how you tested it.
 
 By contributing, you agree that your contributions are licensed under the Apache License 2.0.

@@ -81,5 +81,44 @@ class FetchTokscaleTest(unittest.TestCase):
             fetch_tokscale.fetch("aarch64-unknown-linux-gnu", self.dir, get=lambda url: data)
 
 
+class FetchPricingTest(unittest.TestCase):
+    def setUp(self):
+        self.out = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.out, ignore_errors=True)
+        self.calls = []
+
+    def fake_tokscale(self, stamp=1_800_000_000, names=fetch_tokscale.PRICING):
+        def run(cmd, env, **kw):
+            self.calls.append(cmd)
+            cache = pathlib.Path(env["TOKSCALE_CONFIG_DIR"]) / "cache"
+            cache.mkdir(parents=True)
+            for name in names:
+                (cache / name).write_text('{"timestamp":%d,"data":{}}' % stamp)
+        return run
+
+    def test_keeps_the_price_lists_and_skips_them_while_fresh(self):
+        dest = fetch_tokscale.fetch_pricing("tokscale", self.out, self.fake_tokscale(), now=lambda: 1_800_000_000)
+        self.assertEqual(self.calls, [["tokscale", "pricing", "refresh", "--no-spinner"]])
+        for name in fetch_tokscale.PRICING:
+            self.assertEqual(fetch_tokscale.pricing_stamp(dest / name), 1_800_000_000)
+        fetch_tokscale.fetch_pricing("tokscale", self.out, self.fake_tokscale(), now=lambda: 1_800_000_000 + 3600)
+        self.assertEqual(len(self.calls), 1)
+        week = fetch_tokscale.PRICING_MAX_AGE
+        fetch_tokscale.fetch_pricing("tokscale", self.out, self.fake_tokscale(), now=lambda: 1_800_000_000 + week)
+        self.assertEqual(len(self.calls), 2)
+
+    def test_a_missing_price_list_stops_the_build(self):
+        with self.assertRaises(SystemExit):
+            fetch_tokscale.fetch_pricing("tokscale", self.out, self.fake_tokscale(names=fetch_tokscale.PRICING[:2]))
+
+    def test_reads_the_timestamp_only_from_a_price_list(self):
+        f = self.out / "p.json"
+        f.write_text('{"timestamp":123,"data":{}}')
+        self.assertEqual(fetch_tokscale.pricing_stamp(f), 123)
+        f.write_text('{"data":{},"timestamp":123}')
+        self.assertIsNone(fetch_tokscale.pricing_stamp(f))
+        self.assertIsNone(fetch_tokscale.pricing_stamp(self.out / "missing.json"))
+
+
 if __name__ == "__main__":
     unittest.main()

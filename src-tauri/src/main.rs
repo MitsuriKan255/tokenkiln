@@ -214,6 +214,81 @@ fn agent_path() -> Option<std::ffi::OsString> {
         .or_else(|| std::env::var_os("PATH"))
 }
 
+/// A variable as Tokscale will see it: the process's own, else the one read from the user's shell.
+fn agent_var(key: &str) -> Option<String> {
+    std::env::var(key).ok().or_else(|| {
+        agent_env()
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.clone())
+    })
+}
+
+/* ---------- model prices ---------- */
+
+/// Tokscale's price lists. It knows only Claude's prices by heart and Tokenkiln runs it offline,
+/// so the app ships these lists (scripts/fetch_tokscale.py) and puts them where Tokscale reads them.
+const PRICING: [&str; 3] = [
+    "pricing-litellm.json",
+    "pricing-models-dev.json",
+    "pricing-openrouter.json",
+];
+
+/// Tokscale's cache folder: `get_config_dir()/cache` in Tokscale's paths.rs.
+fn tokscale_cache_dir(var: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
+    if let Some(dir) = var("TOKSCALE_CONFIG_DIR").filter(|d| !d.is_empty()) {
+        return Some(PathBuf::from(dir).join("cache"));
+    }
+    let config = if cfg!(target_os = "macos") {
+        home().join(".config")
+    } else if cfg!(windows) {
+        PathBuf::from(var("APPDATA")?)
+    } else {
+        var("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|d| d.is_absolute())
+            .unwrap_or_else(|| home().join(".config"))
+    };
+    Some(config.join("tokscale").join("cache"))
+}
+
+/// When Tokscale fetched a price list: the "timestamp" that opens the file.
+fn pricing_stamp(path: &Path) -> Option<u64> {
+    use std::io::Read;
+    let mut head = [0u8; 64];
+    let n = std::fs::File::open(path).ok()?.read(&mut head).ok()?;
+    let text = String::from_utf8_lossy(&head[..n]);
+    let rest = text.strip_prefix("{\"timestamp\":")?;
+    let end = rest.find(|c: char| !c.is_ascii_digit())?;
+    rest[..end].parse().ok()
+}
+
+/// Copies each bundled price list into Tokscale's cache when the cache has none or an older one.
+/// Lists that Tokscale fetched itself and are newer stay as they are. Returns how many were copied.
+fn seed_pricing(bundled: &Path, cache: &Path) -> usize {
+    let mut copied = 0;
+    for name in PRICING {
+        let src = bundled.join(name);
+        let Some(new) = pricing_stamp(&src) else {
+            continue;
+        };
+        let dst = cache.join(name);
+        if pricing_stamp(&dst).is_some_and(|old| old >= new) {
+            continue;
+        }
+        let tmp = cache.join(format!("{name}.tokenkiln"));
+        let ok = std::fs::create_dir_all(cache).is_ok()
+            && std::fs::copy(&src, &tmp).is_ok()
+            && std::fs::rename(&tmp, &dst).is_ok();
+        if ok {
+            copied += 1;
+        } else {
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
+    copied
+}
+
 /// The bundled Tokscale, with the user's shell variables.
 fn tokscale_cmd() -> Result<Command, String> {
     let mut cmd = quiet(&tokscale_path()?);
@@ -627,9 +702,15 @@ async fn load_usage(app: AppHandle, codex_cloud: Option<bool>) -> Result<Value, 
             std::fs::create_dir_all(&d).ok()?;
             Some(d.join("codex-account.json"))
         });
-    tauri::async_runtime::spawn_blocking(move || read_all(codex, cache))
-        .await
-        .map_err(|e| e.to_string())?
+    let prices = app.path().resource_dir().ok().map(|d| d.join("pricing"));
+    tauri::async_runtime::spawn_blocking(move || {
+        if let (Some(bundled), Some(cache)) = (prices, tokscale_cache_dir(&agent_var)) {
+            seed_pricing(&bundled, &cache);
+        }
+        read_all(codex, cache)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Asks GitHub Releases (the endpoint in tauri.conf.json) whether a newer version exists.
@@ -1117,6 +1198,51 @@ mod tests {
         let env = read_shell_env();
         assert!(env.iter().any(|(k, _)| k == "HOME"), "{env:?}");
         assert!(env.iter().any(|(k, _)| k == "PATH"));
+    }
+
+    #[test]
+    fn bundled_prices_fill_in_but_never_replace_newer_ones() {
+        let root = std::env::temp_dir().join(format!("tokenkiln-prices-{}", std::process::id()));
+        let (bundled, cache) = (root.join("bundled"), root.join("config").join("cache"));
+        std::fs::create_dir_all(&bundled).unwrap();
+        for name in PRICING {
+            std::fs::write(bundled.join(name), r#"{"timestamp":200,"data":{}}"#).unwrap();
+        }
+        // a new computer: no cache at all
+        assert_eq!(seed_pricing(&bundled, &cache), 3);
+        assert_eq!(pricing_stamp(&cache.join(PRICING[0])), Some(200));
+        assert_eq!(seed_pricing(&bundled, &cache), 0);
+        // the user's own Tokscale fetched newer prices for one list, and an older one for another
+        std::fs::write(cache.join(PRICING[1]), r#"{"timestamp":300,"data":{}}"#).unwrap();
+        std::fs::write(cache.join(PRICING[2]), r#"{"timestamp":100,"data":{}}"#).unwrap();
+        assert_eq!(seed_pricing(&bundled, &cache), 1);
+        assert_eq!(pricing_stamp(&cache.join(PRICING[1])), Some(300));
+        assert_eq!(pricing_stamp(&cache.join(PRICING[2])), Some(200));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn tokscale_cache_dir_follows_tokscale() {
+        let set = |k: &str| match k {
+            "TOKSCALE_CONFIG_DIR" => Some("/data/tk".to_string()),
+            _ => None,
+        };
+        assert_eq!(
+            tokscale_cache_dir(&set),
+            Some(PathBuf::from("/data/tk").join("cache"))
+        );
+        let unset = |k: &str| match k {
+            "TOKSCALE_CONFIG_DIR" => Some(String::new()),
+            "APPDATA" => Some(r"C:\Users\x\AppData\Roaming".to_string()),
+            _ => None,
+        };
+        let dir = tokscale_cache_dir(&unset).unwrap();
+        assert!(
+            dir.ends_with(Path::new("tokscale").join("cache")),
+            "{dir:?}"
+        );
+        #[cfg(target_os = "macos")]
+        assert_eq!(dir, home().join(".config/tokscale/cache"));
     }
 
     #[test]
