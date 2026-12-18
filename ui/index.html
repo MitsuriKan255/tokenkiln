@@ -15,7 +15,7 @@
   --peach-a:#ffb86b; --peach-b:#d9714f;
   --shadow:0 0 0 rgba(0,0,0,0);
   --tip:#2f2f33; --sheet:#262629; --field:#1c1c1e;
-  --kiln:#c4502f; --fire:#e8572a; --cream:#f2e9da; --ink:#1e1916;
+  --kiln:#c4502f; --fire:#e8572a; --on-fire:#fff; --heat:232 87 42; --switch:var(--down); --cream:#f2e9da; --ink:#1e1916;
 }
 @media (prefers-color-scheme:light){
   :root:not([data-theme=dark]){
@@ -41,6 +41,7 @@ html,body{height:100%}
 body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI","Helvetica Neue",Inter,Cantarell,Ubuntu,"Noto Sans",sans-serif;color:var(--text);
   -webkit-font-smoothing:antialiased;background:var(--side-fb);overflow:hidden;-webkit-user-select:none;user-select:none;cursor:default}
 html.tauri body{background:transparent}
+html.tauri.pal body{background:var(--side-fb)}
 ::-webkit-scrollbar{display:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:default}
 .num{font-variant-numeric:tabular-nums}
@@ -211,7 +212,7 @@ select:focus,.inp:focus{border-color:var(--text-3)}
 .seg button.on{background:var(--sel);color:var(--text);font-weight:600}
 .sw{width:38px;height:22px;border-radius:11px;background:var(--grid);position:relative;transition:background .2s;flex:none}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
-.sw.on{background:var(--down)}
+.sw.on{background:var(--switch)}
 .sw.on::after{transform:translateX(16px)}
 .prog{height:4px;border-radius:2px;background:var(--grid);overflow:hidden;margin-top:8px}
 .prog i{display:block;height:100%;width:0;background:var(--fire);transition:width .2s}
@@ -221,8 +222,8 @@ select:focus,.inp:focus{border-color:var(--text-3)}
 .about p{font-size:12px;color:var(--text-3);margin-top:2px}
 .links{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 14px}
 .links .lbtn{border:1px solid var(--line)}
-.kofi{background:var(--fire)!important;color:#fff!important;border-color:transparent!important;font-weight:600}
-.pill{font-size:12px;font-weight:600;color:#fff;background:var(--fire);padding:4px 10px;border-radius:999px;display:none}
+.kofi{background:var(--fire)!important;color:var(--on-fire)!important;border-color:transparent!important;font-weight:600}
+.pill{font-size:12px;font-weight:600;color:var(--on-fire);background:var(--fire);padding:4px 10px;border-radius:999px;display:none}
 .pill.show{display:inline-block}
 /* Linux: the system draws the title bar; no vibrancy, so a solid background */
 html.linux body{background:var(--side-fb)}
@@ -313,7 +314,7 @@ const F2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFra
 const F0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 /* settings live in localStorage; Tokscale prices are in US dollars, other currencies use the rate you set */
 const CURRENCIES = { USD: ['$', 1], EUR: ['€', .95], GBP: ['£', .79], JPY: ['¥', 152] };
-const DEFAULTS = { open: 'last', refreshMin: 15, focusRefresh: true, theme: 'system', currency: 'USD', rate: 1, cents: true, weekStart: 'mon', autoUpdate: true, tray: !LINUX, codexCloud: true };
+const DEFAULTS = { open: 'last', refreshMin: 15, focusRefresh: true, theme: 'system', palette: 'claude', currency: 'USD', rate: 1, cents: true, weekStart: 'mon', autoUpdate: true, tray: !LINUX, codexCloud: true };
 const SET = Object.assign({}, DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem('tk.settings') || '{}'); } catch (_) { return {}; } })());
 const saveSet = () => localStorage.setItem('tk.settings', JSON.stringify(SET));
 const sym = () => CURRENCIES[SET.currency]?.[0] || '$';
@@ -525,7 +526,7 @@ function renderRhythm(B) {
     cells += `<b>${'MTWTFSS'[w]}</b>`;
     row.forEach((v, hr) => {
       const al = v > 0 ? .16 + .84 * Math.sqrt(v / max) : 0;
-      cells += `<i data-w="${w}" data-h="${hr}"${al ? ` style="background:rgba(232,87,42,${al.toFixed(3)})"` : ''}></i>`;
+      cells += `<i data-w="${w}" data-h="${hr}"${al ? ` style="background:rgb(var(--heat) / ${al.toFixed(3)})"` : ''}></i>`;
     });
   });
   cells += `<b></b>` + [0, 6, 12, 18].map(h => `<em class="x">${pad(h)}:00</em>`).join('');
@@ -790,10 +791,37 @@ setInterval(() => { if (todayS() !== dayNow) { dayNow = todayS(); if (D) render(
 
 /* ---------- settings ---------- */
 let VERSION = '0.0.0', upd = { state: 'idle', msg: '' };
+/* Themes recolour the window after other apps. Claude is the app's own look, kept in the stylesheet;
+   agent colours in the charts never change, so each agent reads the same in every theme. */
+const PALETTES = {
+  claude: ['Claude'],
+  codex: ['Codex', {
+    dark: { bg: '#212121', card: '#2a2a2a', 'side-fb': '#181818', line: 'rgba(255,255,255,.08)', grid: 'rgba(255,255,255,.07)', text: '#ececec', 'text-2': '#b4b4b4', 'text-3': '#8f8f8f', hover: 'rgba(255,255,255,.06)', sel: 'rgba(255,255,255,.1)', tip: '#303030', sheet: '#262626', field: '#181818', fire: '#ececec', 'on-fire': '#0d0d0d', heat: '236 236 236', switch: '#10a37f' },
+    light: { bg: '#f9f9f9', card: '#fff', 'side-fb': '#f3f3f3', line: 'rgba(0,0,0,.08)', grid: 'rgba(0,0,0,.07)', text: '#0d0d0d', 'text-2': '#5d5d5d', 'text-3': '#8f8f8f', hover: 'rgba(0,0,0,.05)', sel: 'rgba(0,0,0,.07)', tip: '#fff', sheet: '#fff', field: '#fff', fire: '#0d0d0d', 'on-fire': '#fff', heat: '13 13 13', switch: '#10a37f' },
+  }],
+  antigravity: ['Antigravity', {
+    dark: { bg: '#131314', card: '#1e1f20', 'side-fb': '#1b1c1d', line: 'rgba(255,255,255,.08)', grid: 'rgba(255,255,255,.07)', text: '#e3e3e3', 'text-2': '#c4c7c5', 'text-3': '#8e918f', hover: 'rgba(255,255,255,.06)', sel: 'rgba(138,180,248,.16)', tip: '#282a2c', sheet: '#1e1f20', field: '#131314', fire: '#8ab4f8', 'on-fire': '#062e6f', heat: '138 180 248', switch: '#8ab4f8' },
+    light: { bg: '#f8fafd', card: '#fff', 'side-fb': '#f0f4f9', line: 'rgba(0,0,0,.08)', grid: 'rgba(0,0,0,.07)', text: '#1f1f1f', 'text-2': '#444746', 'text-3': '#747775', hover: 'rgba(0,0,0,.05)', sel: 'rgba(11,87,208,.1)', tip: '#fff', sheet: '#fff', field: '#fff', fire: '#0b57d0', 'on-fire': '#fff', heat: '11 87 208', switch: '#0b57d0' },
+  }],
+  vscode: ['VS Code', {
+    dark: { bg: '#1f1f1f', card: '#181818', 'side-fb': '#181818', line: '#2b2b2b', grid: 'rgba(255,255,255,.07)', text: '#cccccc', 'text-2': '#9d9d9d', 'text-3': '#6e7681', hover: 'rgba(255,255,255,.05)', sel: '#37373d', tip: '#202020', sheet: '#1f1f1f', field: '#313131', fire: '#0078d4', 'on-fire': '#fff', heat: '0 120 212', switch: '#0078d4' },
+    light: { bg: '#fff', card: '#f8f8f8', 'side-fb': '#f8f8f8', line: '#e5e5e5', grid: 'rgba(0,0,0,.07)', text: '#3b3b3b', 'text-2': '#616161', 'text-3': '#8b949e', hover: 'rgba(0,0,0,.04)', sel: 'rgba(0,95,184,.1)', tip: '#f8f8f8', sheet: '#fff', field: '#fff', fire: '#005fb8', 'on-fire': '#fff', heat: '0 95 184', switch: '#005fb8' },
+  }],
+};
+const PAL_KEYS = Object.keys(PALETTES.codex[1].dark);
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
-  if (SET.theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = SET.theme;
+  const root = document.documentElement;
+  if (SET.theme === 'system') delete root.dataset.theme; else root.dataset.theme = SET.theme;
   try { TAURI?.window.getCurrentWindow().setTheme(SET.theme === 'system' ? null : SET.theme); } catch (_) {}
+  const pal = PALETTES[SET.palette]?.[1];
+  PAL_KEYS.forEach(k => root.style.removeProperty('--' + k));
+  root.classList.toggle('pal', !!pal);
+  if (!pal) return;
+  const mode = SET.theme === 'system' ? (darkMQ.matches ? 'dark' : 'light') : SET.theme;
+  Object.entries(pal[mode]).forEach(([k, v]) => root.style.setProperty('--' + k, v));
 }
+darkMQ.addEventListener('change', () => { if (SET.theme === 'system') applyTheme(); });
 const sw = (key, on) => `<button class="sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-act="toggle" data-k="${key}"></button>`;
 const seg = (key, opts) => `<div class="seg">${opts.map(([v, t]) => `<button class="${SET[key] === v ? 'on' : ''}" data-act="seg" data-k="${key}" data-v="${v}">${t}</button>`).join('')}</div>`;
 const sel = (key, opts) => `<select data-k="${key}">${opts.map(([v, t]) => `<option value="${v}"${String(SET[key]) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
@@ -823,6 +851,7 @@ function renderSettings() {
     ${row('Refresh when you come back', 'If the numbers are older than 10 minutes.', sw('focusRefresh', SET.focusRefresh))}
   </div></div>
   <div class="grp"><h3>Display</h3><div class="rows">
+    ${row('Theme', 'Colors after each app. Agents keep their own colors in the charts.', seg('palette', Object.entries(PALETTES).map(([k, [name]]) => [k, name])))}
     ${row('Appearance', '', seg('theme', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]))}
     ${row('Currency', cur === 'USD' ? 'Tokscale estimates are in US dollars.' : 'Converted from US dollars with your own rate.', sel('currency', Object.keys(CURRENCIES).map(k => [k, `${k} ${CURRENCIES[k][0]}`])) + (cur === 'USD' ? '' : `<input class="inp num" data-k="rate" inputmode="decimal" value="${SET.rate}" title="1 USD in ${cur}">`))}
     ${row('Show cents', '', sw('cents', SET.cents))}

@@ -4,6 +4,13 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.6.0] - 2026-12-18
+
+### Added
+
+- Themes: Settings → Theme recolors the window after Codex, Antigravity or VS Code, in light and dark. Claude stays
+  the default. Agents keep their own colors in the charts, so each one reads the same in every theme.
+
 ## [1.5.1] - 2026-12-17
 
 ### Fixed
