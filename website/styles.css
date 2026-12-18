@@ -101,8 +101,6 @@ kbd { font: inherit; font-weight: 650; }
 .dl .btn.primary { flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding-left: 20px; }
 .dl .btn.primary svg { flex: none; width: 18px; height: 18px; }
 .dl .btn.primary.win svg { width: 15px; height: 15px; }
-.dl .btn.primary .cut { fill: var(--accent); }
-.dl .btn.primary:hover .cut { fill: var(--accent-hover); }
 .meta { margin-top: 2px; font-size: 14px; color: var(--muted); text-wrap: balance; }
 /* One button for the visitor's platform (Mac when unknown); "Other platforms" covers the rest. */
 .dl .win, .dl .lin, .meta.win, .meta.lin { display: none; }
@@ -204,7 +202,6 @@ html.os-win .dl .mac, html.os-linux .dl .mac, html.os-win .meta.mac, html.os-lin
 .file h3 { display: flex; align-items: center; gap: 14px; }
 .os { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--os); color: var(--on-os); }
 .os svg { width: 22px; height: 22px; }
-.os .cut { fill: var(--os); }
 .btn.get { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; background: var(--os); border-color: var(--os); color: var(--on-os); }
 .btn.get small { grid-column: 1; color: inherit; opacity: .78; }
 .file.win .btn.get small { opacity: 1; }
