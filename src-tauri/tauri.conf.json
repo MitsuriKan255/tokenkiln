@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Tokenkiln",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "identifier": "io.github.mitsurikan255.tokenkiln",
   "build": {
     "frontendDist": "../ui"
@@ -24,6 +24,7 @@
           "y": 26
         },
         "transparent": true,
+        "backgroundThrottling": "disabled",
         "windowEffects": {
           "effects": [
             "sidebar"

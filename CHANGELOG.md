@@ -4,6 +4,41 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [1.7.0] - 2026-12-23
+
+### Added
+
+- Each agent now shows its official symbol, in its chart color, instead of a colored dot. Agents without a public
+  symbol show their initial.
+- Models without a price are listed with their tokens and a note, instead of staying hidden or adding a silent $0.
+  They no longer lower the cost per million tokens either.
+- Long periods are easier to read: past 120 days the chart draws a bar per week, and past two years a bar per month.
+- With automatic checks on, Tokenkiln also looks for updates every 6 hours, since it can stay in the menu bar for weeks.
+- The exchange rate you type is remembered for each currency.
+
+### Changed
+
+- Newer price lists, which include Claude Opus 5.6 and Sonnet 5.6. In 1.6.0 both showed as $0.
+- "vs yesterday at this time" counts the current hour in proportion instead of as a whole hour.
+- The chart no longer replays its opening animation on every automatic refresh.
+
+### Fixed
+
+- macOS: with the window closed, the system could pause Tokenkiln after a few minutes and today's spend in the menu bar
+  stopped updating (macOS 14 or later).
+- Windows and Linux: opening Tokenkiln again while it was in the system tray started a second copy. It now brings
+  the window back.
+- macOS and Linux: the first reading never ended if a shell startup file left a program running in the background.
+- A program that hangs during a reading (Codex, Antigravity or Tokscale) no longer leaves the window on "Updating…".
+- After a failed reading, Tokenkiln tried again every 30 seconds with a message each time. It now waits for the next
+  refresh, and keeps trying by itself when there is no usage yet.
+- An automatic refresh no longer erases the exchange rate while you type it, and messages show above the settings.
+- The chart's scale showed rounded amounts such as $3 for $2.50, and uneven steps in other currencies.
+- Turning Codex cloud usage on or off during a reading had no effect until the next one.
+- With many agents, the end of the list was cut off. It now scrolls. Agent colors no longer change between periods.
+- Shortcuts work with Caps Lock on and on French keyboards, and AltGr no longer triggers them on Windows.
+- Settings work with the keyboard alone, and texts fit at the smallest window size.
+
 ## [1.6.0] - 2026-12-18
 
 ### Added

@@ -20,7 +20,8 @@ cargo test        # Rust tests
 cargo fmt && cargo clippy --all-targets -- -D warnings   # what CI checks besides the tests
 ```
 
-The interface is a single file, `ui/index.html`, with no build step and no dependencies.
+The interface is `ui/index.html`, with no build step and no dependencies. The agents' symbols are in `ui/logos.js`,
+written by `scripts/make-logos.py`: to add one, add it there and run the script.
 To work on it with demo data, serve the repository root and open `http://localhost:8000/ui/index.html`:
 
 ```bash

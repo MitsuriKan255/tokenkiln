@@ -26,6 +26,7 @@ trap cleanup EXIT
 # A copy of the app UI that loads the fixed clock and the capture settings first, with the invented data as its demo.
 mkdir -p "$TMP/ui" "$TMP/dev" "$TMP/shots" "$TMP/og"
 cp "$HERE/clock.js" "$HERE/harness.js" "$TMP/shots/"
+cp "$ROOT/ui/logos.js" "$TMP/ui/"
 cp "$HERE/demo-data.js" "$TMP/dev/demo.js"
 python3 - "$ROOT/ui/index.html" "$TMP/ui/index.html" <<'PY'
 import sys

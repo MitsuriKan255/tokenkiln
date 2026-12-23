@@ -40,7 +40,8 @@ how much did I spend today, this week, this month, on which agent and which mode
 
 - **Spend per period**: today, the last 7 or 30 days, this month or all time, compared with the period before.
   Today is compared with yesterday *up to the same hour*, so half a day is never compared with a full one.
-- **By agent and by model**: see how the bill splits between Claude Code, Codex, OpenCode and each model they used.
+- **By agent and by model**: see how the bill splits between Claude Code, Codex, OpenCode and each model they used,
+  each agent with its official symbol.
 - **Spend or tokens by day or by hour**: stacked bars per agent, with the daily average and a tooltip for every bar.
   The Tokens view also shows Codex cloud usage, which has no price.
 - **When you spend**: a weekday × hour map with your peak hour, busiest day and the 8-hour window where most of the money goes.
@@ -126,7 +127,8 @@ The last reading is kept on your computer so the window opens instantly, then re
 
 Costs are **estimates at API list prices** from Tokscale. If you use a subscription plan, they show what the same
 usage would cost through the API, not what you pay. The price lists come inside the app, taken on the day it was
-built, so they need no internet; each update brings newer ones. If you also use the Tokscale command and it has
+built, so they need no internet; each update brings newer ones. A model that is not in them yet is listed with its
+tokens and no price. If you also use the Tokscale command and it has
 fetched newer prices, Tokenkiln keeps those.
 
 ### Privacy and network use
@@ -244,6 +246,8 @@ If Tokenkiln is useful to you, you can support its development on [Ko-fi](https:
 
 - [Tokscale](https://github.com/junhoyeo/tokscale) by junhoyeo does the hard part: reading agent logs and pricing them.
 - Built with [Tauri](https://tauri.app).
+- The agents' symbols come from [Lobe Icons](https://github.com/lobehub/lobe-icons) and [Simple Icons](https://simpleicons.org).
+  They are trademarks of their owners and only identify each agent.
 
 Tokenkiln is an independent project. It is not affiliated with Anthropic, OpenAI, OpenCode or Tokscale.
 

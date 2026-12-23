@@ -21,13 +21,16 @@ window.TOKDATA = (() => {
       const v = +(base * busy * trend * (.3 + rnd() * 1.5)).toFixed(4);
       byModel[k] = v; cost += v;
     }
+    // tokens in proportion to the cost
+    const tokByModel = Object.fromEntries(Object.entries(byModel).map(([k, v]) => [k, Math.round(v * 3.3e6)])), tokensBy = {};
+    for (const [k, v] of Object.entries(tokByModel)) { const c = k.split(':')[0]; tokensBy[c] = (tokensBy[c] || 0) + v; }
     const messages = Math.round(cost * (7 + rnd() * 4)), activeMs = Math.round((1.5 + rnd() * 4) * 3600e3 * busy);
-    days.push({ date, cost: +cost.toFixed(4), tokens: Math.round(cost * 3.3e6), messages, activeMs, byModel });
+    days.push({ date, cost: +cost.toFixed(4), tokens: Math.round(cost * 3.3e6), messages, activeMs, byModel, tokensBy, tokByModel });
     const start = 8 + Math.floor(rnd() * 4), len = 5 + Math.floor(rnd() * 9), lastHour = i === 0 ? now.getHours() : 23;
     const w = Array.from({ length: len }, () => .25 + rnd()), sum = w.reduce((a, b) => a + b, 0);
     w.forEach((x, k) => {
       const h = start + k; if (h > lastHour || h > 23) return;
-      hours.push({ t: `${date} ${pad(h)}:00`, cost: +(cost * x / sum).toFixed(4), msgs: Math.round(messages * x / sum), clients: Object.keys(byModel).map(m => m.split(':')[0]).filter((c, j, a) => a.indexOf(c) === j) });
+      hours.push({ t: `${date} ${pad(h)}:00`, cost: +(cost * x / sum).toFixed(4), msgs: Math.round(messages * x / sum), tok: Math.round(cost * 3.3e6 * x / sum), clients: Object.keys(byModel).map(m => m.split(':')[0]).filter((c, j, a) => a.indexOf(c) === j) });
     });
   }
   return { generated: Date.now(), version: 'demo', range: { start: days[0].date, end: days.at(-1).date }, days, hours };

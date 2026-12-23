@@ -5,9 +5,9 @@
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output, Stdio};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WindowEvent, Wry};
@@ -59,6 +59,62 @@ fn quiet(program: &std::path::Path) -> Command {
         }
     }
     cmd
+}
+
+/// Collects what a pipe says without ever waiting on it for good: see `output_within`.
+fn drain<R: std::io::Read + Send + 'static>(pipe: Option<R>) -> std::sync::mpsc::Receiver<Vec<u8>> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    if let Some(mut pipe) = pipe {
+        std::thread::spawn(move || {
+            let mut buf = [0u8; 65536];
+            while let Ok(n) = pipe.read(&mut buf) {
+                if n == 0 || tx.send(buf[..n].to_vec()).is_err() {
+                    break;
+                }
+            }
+        });
+    }
+    rx
+}
+
+/// `Command::output` with a time limit, so a program that hangs cannot leave the window on
+/// "Updating…" for good. A background process the program left behind may keep its output open
+/// after it ends: once the program is done, half a second of silence counts as the end.
+fn output_within(cmd: &mut Command, limit: Duration) -> std::io::Result<Output> {
+    let mut child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let (out, err) = (drain(child.stdout.take()), drain(child.stderr.take()));
+    let deadline = Instant::now() + limit;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            other => {
+                let _ = child.kill();
+                let _ = child.wait();
+                other?;
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    format!("it did not answer in {} seconds", limit.as_secs()),
+                ));
+            }
+        }
+    };
+    let collect = |rx: std::sync::mpsc::Receiver<Vec<u8>>| {
+        let mut all = Vec::new();
+        while let Ok(chunk) = rx.recv_timeout(Duration::from_millis(500)) {
+            all.extend(chunk);
+        }
+        all
+    };
+    Ok(Output {
+        status,
+        stdout: collect(out),
+        stderr: collect(err),
+    })
 }
 
 /// The Tokscale program bundled next to Tokenkiln's own (Contents/MacOS on macOS, the install
@@ -144,49 +200,16 @@ fn missing_env(
 
 #[cfg(unix)]
 fn read_shell_env() -> Vec<(String, String)> {
-    use std::io::Read;
-    use std::process::Stdio;
     let shell = std::env::var("SHELL")
         .ok()
         .filter(|s| Path::new(s).is_absolute() && Path::new(s).is_file())
         .unwrap_or_else(|| "/bin/sh".into());
     let script = format!("printf '\\n{ENV_MARK}\\n'; exec /usr/bin/env -0");
-    let Ok(mut child) = Command::new(&shell)
-        .args(["-ilc", &script])
-        .current_dir(home())
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-    else {
-        return Vec::new();
-    };
-    let mut stdout = child.stdout.take();
-    let reader = std::thread::spawn(move || {
-        let mut buf = Vec::new();
-        if let Some(o) = stdout.as_mut() {
-            let _ = o.read_to_end(&mut buf);
-        }
-        buf
-    });
+    let mut cmd = Command::new(&shell);
+    cmd.args(["-ilc", &script]).current_dir(home());
     // a startup file that waits for input or starts tmux must not hold Tokenkiln up
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if std::time::Instant::now() < deadline => {
-                std::thread::sleep(std::time::Duration::from_millis(50))
-            }
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Vec::new();
-            }
-        }
-    }
-    reader
-        .join()
-        .map(|b| parse_env_dump(&b))
+    output_within(&mut cmd, Duration::from_secs(5))
+        .map(|o| parse_env_dump(&o.stdout))
         .unwrap_or_default()
 }
 
@@ -298,10 +321,10 @@ fn tokscale_cmd() -> Result<Command, String> {
 }
 
 fn tokscale(args: &[&str]) -> Result<Value, String> {
-    let out = tokscale_cmd()?
-        .args(args)
-        .args(["--offline", "--no-spinner"])
-        .output()
+    // the first reading of years of logs can take minutes on a slow disk
+    let mut cmd = tokscale_cmd()?;
+    cmd.args(args).args(["--offline", "--no-spinner"]);
+    let out = output_within(&mut cmd, Duration::from_secs(600))
         .map_err(|e| format!("Could not run Tokscale: {e}"))?;
     if !out.status.success() {
         return Err(format!(
@@ -488,7 +511,8 @@ fn sync_antigravity() {
         return;
     }
     if let Ok(mut cmd) = tokscale_cmd() {
-        let _ = cmd.args(["antigravity", "sync", "--no-spinner"]).output();
+        cmd.args(["antigravity", "sync", "--no-spinner"]);
+        let _ = output_within(&mut cmd, Duration::from_secs(30));
     }
 }
 
@@ -538,15 +562,14 @@ fn find_in_dirs(dirs: &[PathBuf], name: &str) -> Option<PathBuf> {
 /// The Codex CLI of the Microsoft Store app (app\Codex.exe is only the GUI launcher).
 #[cfg(windows)]
 fn store_codex() -> Option<PathBuf> {
-    let out = quiet(Path::new("powershell.exe"))
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "(Get-AppxPackage -Name OpenAI.Codex).InstallLocation",
-        ])
-        .output()
-        .ok()?;
+    let mut cmd = quiet(Path::new("powershell.exe"));
+    cmd.args([
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "(Get-AppxPackage -Name OpenAI.Codex).InstallLocation",
+    ]);
+    let out = output_within(&mut cmd, Duration::from_secs(20)).ok()?;
     let dir = String::from_utf8_lossy(&out.stdout).trim().to_string();
     if dir.is_empty() {
         return None;
@@ -579,10 +602,10 @@ fn codex_account() -> Result<BTreeMap<String, i64>, String> {
         paths.extend(std::env::split_paths(&p));
     }
     let path = std::env::join_paths(paths).map_err(|e| e.to_string())?;
-    let out = tokscale_cmd()?
-        .args(["codex", "activity", "--json", "--no-spinner"])
-        .env("PATH", path)
-        .output()
+    let mut cmd = tokscale_cmd()?;
+    cmd.args(["codex", "activity", "--json", "--no-spinner"])
+        .env("PATH", path);
+    let out = output_within(&mut cmd, Duration::from_secs(60))
         .map_err(|e| format!("Could not run Tokscale: {e}"))?;
     let v: Value = serde_json::from_slice(&out.stdout)
         .map_err(|_| "Codex account usage is not available right now.".to_string())?;
@@ -752,7 +775,85 @@ async fn install_update(app: AppHandle) -> Result<(), String> {
         )
         .await
         .map_err(|e| e.to_string())?;
+    // the new version must start by itself instead of waking this one
+    #[cfg(not(target_os = "macos"))]
+    if let Some(f) = instance_file() {
+        let _ = std::fs::remove_file(f);
+    }
     app.restart()
+}
+
+/* ---------- one Tokenkiln at a time (Windows and Linux) ---------- */
+
+/// Closing the window leaves Tokenkiln in the system tray, so opening it again from its shortcut
+/// must bring that window back, not start a second copy with a second icon. macOS does this itself.
+/// The running copy listens on 127.0.0.1 and writes "<port> <key>" in this file. A new copy sends the
+/// key there; only a running Tokenkiln knows the answer, so a leftover file is harmless.
+#[cfg(not(target_os = "macos"))]
+fn instance_file() -> Option<PathBuf> {
+    let dir = if cfg!(windows) {
+        PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+    } else {
+        std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .filter(|d| d.is_dir())
+            .unwrap_or_else(|| home().join(".cache"))
+    }
+    .join("io.github.mitsurikan255.tokenkiln");
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir.join("running"))
+}
+
+/// Asks the running copy to show its window. False when there is none.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn wake_running(file: &Path) -> bool {
+    use std::io::{Read, Write};
+    let Ok(text) = std::fs::read_to_string(file) else {
+        return false;
+    };
+    let Some((port, key)) = text.trim().split_once(' ') else {
+        return false;
+    };
+    let Ok(port) = port.parse::<u16>() else {
+        return false;
+    };
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    let Ok(mut c) = std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(500)) else {
+        return false;
+    };
+    let _ = c.set_read_timeout(Some(Duration::from_secs(2)));
+    let mut answer = [0u8; 9];
+    c.write_all(format!("{key}\n").as_bytes()).is_ok()
+        && c.read_exact(&mut answer).is_ok()
+        && &answer == b"tokenkiln"
+}
+
+/// Starts answering `wake_running`, calling `show` each time another copy asks.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn answer_new_copies(file: &Path, show: impl Fn() + Send + 'static) -> std::io::Result<()> {
+    use std::hash::{BuildHasher, Hasher};
+    use std::io::{BufRead, BufReader, Read, Write};
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0))?;
+    // RandomState is seeded by the system, which is enough to tell this copy from another program
+    let random = || {
+        std::collections::hash_map::RandomState::new()
+            .build_hasher()
+            .finish()
+    };
+    let key = format!("{:016x}{:016x}", random(), random());
+    std::fs::write(file, format!("{} {key}", listener.local_addr()?.port()))?;
+    std::thread::spawn(move || {
+        for mut c in listener.incoming().flatten() {
+            let _ = c.set_read_timeout(Some(Duration::from_secs(2)));
+            let mut line = String::new();
+            let _ = BufReader::new((&c).take(64)).read_line(&mut line);
+            if line.trim_end() == key {
+                show();
+                let _ = c.write_all(b"tokenkiln");
+            }
+        }
+    });
+    Ok(())
 }
 
 /* ---------- CSV export ---------- */
@@ -938,13 +1039,16 @@ fn set_tray(
             _ => {}
         })
         .on_tray_icon_event(|tray, e| {
+            // elsewhere a left click opens the menu
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
                 ..
             } = e
             {
-                show_main(tray.app_handle());
+                if cfg!(windows) {
+                    show_main(tray.app_handle());
+                }
             }
         });
     #[cfg(target_os = "macos")]
@@ -999,6 +1103,12 @@ fn main() {
             std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
         }
     }
+    #[cfg(not(target_os = "macos"))]
+    let instance = instance_file();
+    #[cfg(not(target_os = "macos"))]
+    if instance.as_deref().is_some_and(wake_running) {
+        return;
+    }
     // read the shell's variables while the window opens, not when the first reading needs them
     std::thread::spawn(agent_env);
     let app = tauri::Builder::default()
@@ -1023,6 +1133,14 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("could not start Tokenkiln");
+    #[cfg(not(target_os = "macos"))]
+    if let Some(file) = instance {
+        let handle = app.handle().clone();
+        let _ = answer_new_copies(&file, move || {
+            let h = handle.clone();
+            let _ = handle.run_on_main_thread(move || show_main(&h));
+        });
+    }
     app.run(|_app, _event| {
         // a click on the Dock icon brings the hidden window back
         #[cfg(target_os = "macos")]
@@ -1035,6 +1153,60 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn output_within_never_waits_for_good() {
+        let sh = |script: &str, secs| {
+            let t = Instant::now();
+            let out = output_within(
+                Command::new("/bin/sh").args(["-c", script]),
+                Duration::from_secs(secs),
+            );
+            (out, t.elapsed())
+        };
+        // a background process keeps the output open after the program ends
+        let (out, took) = sh("sleep 15 & printf done", 10);
+        assert_eq!(out.unwrap().stdout, b"done");
+        assert!(took < Duration::from_secs(8), "waited {took:?}");
+        // a program that hangs is stopped
+        let (out, took) = sh("exec sleep 15", 1);
+        assert_eq!(out.unwrap_err().kind(), std::io::ErrorKind::TimedOut);
+        assert!(took < Duration::from_secs(8), "waited {took:?}");
+        // more output than a pipe holds arrives whole, with the exit code
+        let (out, _) = sh("head -c 3000000 /dev/zero; echo oops >&2; exit 3", 10);
+        let out = out.unwrap();
+        assert_eq!(out.stdout.len(), 3_000_000);
+        assert_eq!(out.stderr, b"oops\n");
+        assert_eq!(out.status.code(), Some(3));
+    }
+
+    #[test]
+    fn a_second_copy_wakes_the_first() {
+        let dir = std::env::temp_dir().join(format!("tokenkiln-instance-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("running");
+        assert!(!wake_running(&file), "no file, no running copy");
+        // left behind by a copy that is gone, with its port now used by another program
+        let other = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = other.local_addr().unwrap().port();
+        std::fs::write(&file, format!("{port} old")).unwrap();
+        let t = std::thread::spawn(move || drop(other.accept()));
+        assert!(!wake_running(&file));
+        t.join().unwrap();
+        assert!(!wake_running(&file), "nobody listens any more");
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        answer_new_copies(&file, move || tx.send(()).unwrap()).unwrap();
+        assert!(wake_running(&file));
+        assert!(rx.recv_timeout(Duration::from_secs(2)).is_ok());
+        // a wrong key gets no answer and shows nothing
+        let text = std::fs::read_to_string(&file).unwrap();
+        std::fs::write(&file, format!("{} nope", text.split(' ').next().unwrap())).unwrap();
+        assert!(!wake_running(&file));
+        assert!(rx.try_recv().is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn build_sums_cost_per_client_and_model() {
