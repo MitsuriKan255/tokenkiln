@@ -51,7 +51,7 @@ how much did I spend today, this week, this month, on which agent and which mode
 - **Export to CSV**: every day, agent and model with its cost in US dollars and its tokens, saved to your Downloads
   folder (`⌘E` / `Ctrl+E`).
 - **Settings**: start-up period, automatic refresh, theme (Claude, Codex, Antigravity or VS Code colors), appearance
-  (system, light or dark), currency with your own exchange rate, cents on or off, and the first day of the week.
+  (system, light or dark), weekly price updates, currency with your own exchange rate, cents on or off, and the first day of the week.
 - **Built-in updater**: checks GitHub Releases, verifies the signature of the download and restarts into the new version.
 - **Light on your computer**: no animation loops; at rest it uses ~0% CPU and about 65 MB of memory.
 
@@ -126,20 +126,22 @@ Tokscale 4.25.0 ships inside the app, next to Tokenkiln's own program. Both read
 The last reading is kept on your computer so the window opens instantly, then refreshes in the background.
 
 Costs are **estimates at API list prices** from Tokscale. If you use a subscription plan, they show what the same
-usage would cost through the API, not what you pay. The price lists come inside the app, taken on the day it was
-built, so they need no internet; each update brings newer ones. A model that is not in them yet is listed with its
-tokens and no price. If you also use the Tokscale command and it has
+usage would cost through the API, not what you pay. The price lists come inside the app, so costs work
+without internet from the first day, and are downloaded again once a week. A model that is not in them yet is listed
+with its tokens and no price. If you also use the Tokscale command and it has
 fetched newer prices, Tokenkiln keeps those.
 
 ### Privacy and network use
 
-Tokenkiln has no telemetry and no account. It uses the network for two things, and you can turn off either in
+Tokenkiln has no telemetry and no account. It uses the network for three things, and you can turn off any of them in
 Settings:
 
 - The update check, which reads `latest.json` from this repository's GitHub Releases.
 - Codex cloud usage. If Codex is installed, Tokenkiln asks your own Codex for your account's daily token usage, so
   cloud tasks and work on other computers show up as "Codex cloud". Codex asks OpenAI with your own sign-in, at most
   every 15 minutes. Only the tokens per day come back; the account does not say which model, so they have no price.
+- Model prices. Once a week, Tokscale downloads the public price lists of LiteLLM (from GitHub), OpenRouter and
+  models.dev, about 17 MB. They are the same files for everyone, and nothing about your usage is sent.
 
 Reading the local logs happens offline; the Antigravity step only talks to Antigravity's own servers on your computer
 (127.0.0.1).

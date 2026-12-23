@@ -4,6 +4,15 @@ All notable changes to Tokenkiln are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- Model prices stay up to date between versions: once a week Tokenkiln downloads the public price lists of LiteLLM,
+  OpenRouter and models.dev (about 17 MB). Nothing about your usage is sent. Settings → Data has a switch to turn it
+  off and a button to update them now, for a model that just came out.
+- In the settings, switches and lists have names for screen readers.
+
 ## [1.7.0] - 2026-12-23
 
 ### Added

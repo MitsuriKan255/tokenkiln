@@ -48,7 +48,7 @@
     </aside>
     <article class="prose">
       <h1>Privacy policy</h1>
-      <p class="eff">Effective 11 December 2026</p>
+      <p class="eff">Effective 23 December 2026</p>
 
       <h2 id="short">The short version</h2>
       <p>Tokenkiln does not collect personal data. The app has no account, no telemetry and no analytics, and this website sets no cookies and loads nothing from other servers. The project's maintainer never receives your usage numbers.</p>
@@ -64,6 +64,7 @@
             <ul>
               <li><strong>Update check.</strong> The app asks GitHub for this project's <code>latest.json</code> file to see whether a new version exists, and downloads the update from GitHub if you choose to install it. You can turn the check off in Settings → Updates.</li>
               <li><strong>Codex cloud usage.</strong> If Codex is installed, the app asks your own Codex for your account's tokens per day, so cloud tasks and other computers show up. Codex makes that request to OpenAI with your own sign-in, at most every 15 minutes. Tokenkiln sends nothing of its own and keeps only the totals per day. You can turn it off in Settings → Data.</li>
+              <li><strong>Model prices.</strong> From version 1.8.0, once a week the app downloads the public price lists of LiteLLM (from GitHub), OpenRouter and models.dev, about 17 MB, so new models get their price. They are the same files for everyone and nothing about your usage is sent, though like any download those servers see your IP address. You can turn it off in Settings → Data.</li>
               <li><strong>Links.</strong> Links in the app (GitHub, Ko-fi, Tokscale) open in your browser.</li>
             </ul>
           </td></tr>
@@ -85,6 +86,7 @@
         <li><strong>GitHub</strong> hosts the downloads, the source code and the issue tracker. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</li>
         <li><strong>Ko-fi</strong> handles tips if you choose to leave one. <a href="https://more.ko-fi.com/privacy">Ko-fi privacy policy</a>.</li>
         <li><strong>OpenAI</strong> answers your own Codex when the app asks for your Codex account usage. <a href="https://openai.com/policies/privacy-policy/">OpenAI privacy policy</a>.</li>
+        <li><strong>OpenRouter</strong> and <strong>models.dev</strong> serve two of the public price lists the app downloads; the third comes from GitHub. <a href="https://openrouter.ai/privacy">OpenRouter privacy policy</a>.</li>
         <li><strong>Cloudflare</strong> hosts this website. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</li>
       </ul>
       <p>The site asks your browser not to send the address of this page to those services.</p>

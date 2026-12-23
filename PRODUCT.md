@@ -33,7 +33,7 @@ A native window over Tokscale's numbers: no terminal, no account, no telemetry, 
 
 - Periods: today, last 7 days, last 30 days, this month, all time, compared with the previous period.
 - Breakdown by agent (each with its official symbol) and model; stacked daily/hourly chart of spend or tokens; weekday × hour "When you spend" map.
-- Settings: start-up period, auto refresh, theme (Claude by default, or Codex, Antigravity and VS Code colors), appearance, currency with own exchange rate, cents, week start, update checks, Codex cloud usage.
+- Settings: start-up period, auto refresh, theme (Claude by default, or Codex, Antigravity and VS Code colors), appearance, currency with own exchange rate, cents, week start, update checks, Codex cloud usage, weekly model price updates.
 - Signed in-app updater (minisign) against GitHub Releases.
 - Today's spend in the menu bar or system tray, and CSV export of every day, agent and model.
 

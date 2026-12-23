@@ -337,7 +337,7 @@ const F2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFra
 const F0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 /* settings live in localStorage; Tokscale prices are in US dollars, other currencies use the rate you set */
 const CURRENCIES = { USD: ['$', 1], EUR: ['€', .95], GBP: ['£', .79], JPY: ['¥', 152] };
-const DEFAULTS = { open: 'last', refreshMin: 15, focusRefresh: true, theme: 'system', palette: 'claude', currency: 'USD', rate: 1, cents: true, weekStart: 'mon', autoUpdate: true, tray: !LINUX, codexCloud: true };
+const DEFAULTS = { open: 'last', refreshMin: 15, focusRefresh: true, theme: 'system', palette: 'claude', currency: 'USD', rate: 1, cents: true, weekStart: 'mon', autoUpdate: true, tray: !LINUX, codexCloud: true, priceUpdate: true };
 const SET = Object.assign({}, DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem('tk.settings') || '{}'); } catch (_) { return {}; } })());
 const saveSet = () => localStorage.setItem('tk.settings', JSON.stringify(SET));
 const sym = () => CURRENCIES[SET.currency]?.[0] || '$';
@@ -590,7 +590,7 @@ function renderRhythm(B) {
     </div>`;
 }
 
-const NOPRICE = 'The price lists in this version of Tokenkiln do not have this model. Models that run on your computer have no price; for a new model, updating Tokenkiln brings newer lists.';
+const NOPRICE = 'The price lists do not have this model. Models that run on your computer have no price; for a new one, press “Update now” in Settings → Data.';
 function renderModels(cur) {
   const rows = Object.entries(cur.models).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const free = Object.entries(cur.modelTok).filter(([k, v]) => v > 0 && !(cur.models[k] > 0)).sort((a, b) => b[1] - a[1]);
@@ -600,7 +600,7 @@ function renderModels(cur) {
     const col = agentCol(k.slice(0, k.indexOf(':'))), sh = cur.cost ? v / cur.cost * 100 : 0;
     return `<li>${name(k)}<span class="cv num">${usd(v)}</span>
       <span class="sh"><span class="bar"><i style="width:${Math.max(sh, .6)}%;background:${col}"></i></span><span class="num">${sh >= 10 ? Math.round(sh) : sh.toFixed(1)}%</span></span></li>`;
-  }).join('') + free.map(([k, v]) => `<li class="np" title="${NOPRICE}">${name(k)}<span class="cv num">${tok(v)} tokens</span><span class="sh">No price in this version’s lists, so it is not in the total</span></li>`).join('')
+  }).join('') + free.map(([k, v]) => `<li class="np" title="${NOPRICE}">${name(k)}<span class="cv num">${tok(v)} tokens</span><span class="sh">Not in the price lists, so it is not in the total</span></li>`).join('')
     : `<li class="emptyrow">No model was used in this period.</li>`;
 }
 
@@ -745,7 +745,7 @@ function setData(data) {
   if (typeof data.generated !== 'number') data.generated = Date.parse(data.generated) || Date.now();
   const first = !D;
   D = data; byDate = new Map(D.days.map(d => [d.date, d])); setColours();
-  try { localStorage.setItem('tk.data', JSON.stringify({ generated: D.generated, version: D.version, range: D.range, days: D.days, hours: D.hours, codexCloud: D.codexCloud })); } catch (_) {}
+  try { localStorage.setItem('tk.data', JSON.stringify({ generated: D.generated, version: D.version, range: D.range, days: D.days, hours: D.hours, codexCloud: D.codexCloud, prices: D.prices })); } catch (_) {}
   render(first, true);
 }
 function devData() {
@@ -780,6 +780,19 @@ function updatedText() {
   if (!D) { u.textContent = ''; return; }
   const m = Math.round((Date.now() - D.generated) / 60000);
   u.textContent = m < 1 ? 'Updated just now' : m < 60 ? `Updated ${m} min ago` : m < 1440 ? `Updated ${Math.round(m / 60)} h ago` : `Updated ${dl(ymd(new Date(D.generated)))}`;
+}
+/* the public price lists: once a week by itself (see tick), or with the button in the settings */
+let px = { busy: false, msg: '', last: 0 };
+async function updatePrices(manual) {
+  if (!TAURI || px.busy) return;
+  px = { busy: true, msg: '', last: Date.now() }; updateSettings();
+  try {
+    const stamp = await TAURI.core.invoke('update_prices');
+    if (D) D.prices = stamp;
+    // work the costs out again with the new prices
+    again = loading; refresh(true);
+  } catch (e) { px.msg = String(e); if (manual) toast(px.msg); }
+  px.busy = false; updateSettings();
 }
 /* today's spend next to the app icon in the menu bar or system tray */
 let trayText = null;
@@ -876,6 +889,9 @@ function tick() {
   updatedText();
   if (todayS() !== dayNow) { dayNow = todayS(); if (D) render(false); }
   if (SET.refreshMin && (!document.hidden || trayText) && Date.now() - Math.max(D?.generated || 0, lastTry) > SET.refreshMin * 60000) refresh(true);
+  // null: a list is missing; undefined: a reading saved by an older version, which did not say
+  const old = D && !loading && D.prices !== undefined && Date.now() - (D.prices || 0) * 1000 > 7 * 864e5;
+  if (SET.priceUpdate && old && Date.now() - px.last > 6 * 3600e3) updatePrices(false);
   // the app can stay in the menu bar for weeks
   if (SET.autoUpdate && upd.state === 'idle' && Date.now() - lastCheck > 6 * 3600e3) { lastCheck = Date.now(); checkUpdate(false); }
 }
@@ -959,6 +975,7 @@ function renderSettings() {
   </div></div>
   <div class="grp"><h3>Data</h3><div class="rows">
     ${row('Codex cloud usage', `Asks your own Codex for your account’s usage, so cloud tasks and other computers show up too. It goes over the internet, through Codex and your sign-in. Shown in tokens, without a price.${cloudStatus()}`, sw('codexCloud', SET.codexCloud))}
+    ${row('Model prices', `Downloads the public price lists of LiteLLM, OpenRouter and models.dev once a week (about 17 MB), so new models get their price. Nothing about your usage is sent.${D?.prices ? `<br>Lists from ${esc(dl(ymd(new Date(D.prices * 1000))))}.` : ''}${px.msg ? ` ${esc(px.msg)}` : ''}`, `<button class="lbtn" data-act="prices"${TAURI && !px.busy ? '' : ' disabled'}>${px.busy ? 'Updating…' : 'Update now'}</button>${sw('priceUpdate', SET.priceUpdate)}`)}
     ${row('Export usage', 'Every day as a CSV file: date, agent, model, cost in US dollars and tokens. It goes to your Downloads folder.', `<button class="lbtn" data-act="export">Export CSV</button>`)}
     ${row('Saved reading', 'Tokenkiln keeps the last reading on this computer so it opens instantly. Nothing leaves it.', `<button class="lbtn" data-act="clear">Clear</button>`)}
   </div></div>
@@ -966,10 +983,15 @@ function renderSettings() {
     <div class="about">${document.querySelector('.brand svg').outerHTML}<div><b>Tokenkiln ${esc(VERSION)}</b><p>Open source under the Apache-2.0 license. Usage data comes from Tokscale${D?.version ? ' ' + esc(D.version) : ''}.</p></div></div>
     <div class="links"><button class="lbtn kofi" data-act="link" data-url="https://ko-fi.com/mitsurikan255">Support on Ko-fi</button><button class="lbtn" data-act="link" data-url="https://github.com/MitsuriKan255/tokenkiln">GitHub</button><button class="lbtn" data-act="link" data-url="https://github.com/junhoyeo/tokscale">Tokscale</button></div>
   </div></div>`;
+  nameControls();
 }
 /* Redraws the open panel after a reading or an update check, unless you are typing or choosing in it. */
 function updateSettings() {
   if ($('veil').classList.contains('show') && !document.activeElement?.closest('#setBody input, #setBody select')) renderSettings();
+}
+/* A switch or a list takes its name from the text of its row. */
+function nameControls() {
+  document.querySelectorAll('#setBody .rowx').forEach(r => r.querySelectorAll('.sw, select').forEach(c => c.setAttribute('aria-label', r.querySelector('.lbl').firstChild.textContent)));
 }
 function openSettings() {
   if ($('veil').classList.contains('show')) return;
@@ -987,6 +1009,7 @@ async function settingsAction(a, el) {
   if (a === 'link') { if (TAURI) TAURI.core.invoke('open_link', { url: el.dataset.url }).catch(e => toast(String(e))); else open(el.dataset.url, '_blank'); }
   if (a === 'check') checkUpdate(true);
   if (a === 'export') exportCsv();
+  if (a === 'prices') updatePrices(true);
   if (a === 'install') installUpdate();
 }
 $('setBody').addEventListener('change', e => {

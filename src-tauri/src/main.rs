@@ -312,6 +312,34 @@ fn seed_pricing(bundled: &Path, cache: &Path) -> usize {
     copied
 }
 
+/// When the oldest of Tokscale's price lists was fetched, in seconds. None when one is missing.
+fn prices_stamp(cache: &Path) -> Option<u64> {
+    PRICING
+        .iter()
+        .map(|name| pricing_stamp(&cache.join(name)))
+        .min()?
+}
+
+/// Has Tokscale download the public price lists again (LiteLLM, OpenRouter and models.dev).
+/// The interface asks for it once a week while the setting is on, or when you press the button.
+/// Nothing about the usage is sent, and a list that cannot be downloaded stays as it was.
+#[tauri::command]
+async fn update_prices() -> Result<Option<u64>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let mut cmd = tokscale_cmd()?;
+        cmd.args(["pricing", "refresh", "--no-spinner"]);
+        let out = output_within(&mut cmd, Duration::from_secs(120));
+        if !out.is_ok_and(|o| o.status.success()) {
+            return Err(
+                "Could not download every price list. The previous ones stay in use.".into(),
+            );
+        }
+        Ok(tokscale_cache_dir(&agent_var).and_then(|c| prices_stamp(&c)))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// The bundled Tokscale, with the user's shell variables.
 fn tokscale_cmd() -> Result<Command, String> {
     let mut cmd = quiet(&tokscale_path()?);
@@ -727,10 +755,13 @@ async fn load_usage(app: AppHandle, codex_cloud: Option<bool>) -> Result<Value, 
         });
     let prices = app.path().resource_dir().ok().map(|d| d.join("pricing"));
     tauri::async_runtime::spawn_blocking(move || {
-        if let (Some(bundled), Some(cache)) = (prices, tokscale_cache_dir(&agent_var)) {
-            seed_pricing(&bundled, &cache);
+        let lists = tokscale_cache_dir(&agent_var);
+        if let (Some(bundled), Some(lists)) = (prices, &lists) {
+            seed_pricing(&bundled, lists);
         }
-        read_all(codex, cache)
+        let mut out = read_all(codex, cache)?;
+        out["prices"] = json!(lists.and_then(|l| prices_stamp(&l)));
+        Ok(out)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -1116,6 +1147,7 @@ fn main() {
         .manage(TrayState::default())
         .invoke_handler(tauri::generate_handler![
             load_usage,
+            update_prices,
             check_update,
             install_update,
             open_link,
@@ -1398,6 +1430,20 @@ mod tests {
         assert_eq!(pricing_stamp(&cache.join(PRICING[1])), Some(300));
         assert_eq!(pricing_stamp(&cache.join(PRICING[2])), Some(200));
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn prices_are_as_old_as_the_oldest_list() {
+        let dir = std::env::temp_dir().join(format!("tokenkiln-stamp-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(prices_stamp(&dir), None);
+        for (name, t) in PRICING.iter().zip([300, 100, 200]) {
+            assert_eq!(prices_stamp(&dir), None, "a list is still missing");
+            let text = format!("{{\"timestamp\":{t},\"data\":{{}}}}");
+            std::fs::write(dir.join(name), text).unwrap();
+        }
+        assert_eq!(prices_stamp(&dir), Some(100));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
