@@ -24,8 +24,8 @@ All notable changes to Tokenkiln are listed here. The format follows
 
 ### Fixed
 
-- macOS: with the window closed, the system could pause Tokenkiln after a few minutes and today's spend in the menu bar
-  stopped updating (macOS 14 or later).
+- macOS: with the window closed, the system paused Tokenkiln after a couple of minutes and today's spend in the menu
+  bar stopped updating.
 - Windows and Linux: opening Tokenkiln again while it was in the system tray started a second copy. It now brings
   the window back.
 - macOS and Linux: the first reading never ended if a shell startup file left a program running in the background.

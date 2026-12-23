@@ -24,7 +24,6 @@
           "y": 26
         },
         "transparent": true,
-        "backgroundThrottling": "disabled",
         "windowEffects": {
           "effects": [
             "sidebar"

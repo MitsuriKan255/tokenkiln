@@ -871,11 +871,16 @@ if (WIN) {
 }
 // fresh numbers when you come back to the window after a while
 addEventListener('focus', () => { if (SET.focusRefresh && Date.now() - Math.max(D?.generated || 0, lastTry) > 10 * 60000) refresh(true); });
-setInterval(() => { updatedText(); if (SET.refreshMin && (!document.hidden || trayText) && Date.now() - Math.max(D?.generated || 0, lastTry) > SET.refreshMin * 60000) refresh(true); }, 30000);
-// the app can stay in the menu bar for weeks
-setInterval(() => { if (SET.autoUpdate && upd.state === 'idle') checkUpdate(false); }, 6 * 3600e3);
-let dayNow = todayS();
-setInterval(() => { if (todayS() !== dayNow) { dayNow = todayS(); if (D) render(false); } }, 60000);
+let dayNow = todayS(), lastCheck = Date.now();
+function tick() {
+  updatedText();
+  if (todayS() !== dayNow) { dayNow = todayS(); if (D) render(false); }
+  if (SET.refreshMin && (!document.hidden || trayText) && Date.now() - Math.max(D?.generated || 0, lastTry) > SET.refreshMin * 60000) refresh(true);
+  // the app can stay in the menu bar for weeks
+  if (SET.autoUpdate && upd.state === 'idle' && Date.now() - lastCheck > 6 * 3600e3) { lastCheck = Date.now(); checkUpdate(false); }
+}
+// The system pauses a page's own timers while its window is closed, so the clock of the app itself ticks it.
+if (TAURI) TAURI.event.listen('tick', tick); else setInterval(tick, 30000);
 
 /* ---------- settings ---------- */
 let VERSION = '0.0.0', upd = { state: 'idle', msg: '' };

@@ -1141,6 +1141,13 @@ fn main() {
             let _ = handle.run_on_main_thread(move || show_main(&h));
         });
     }
+    // The page's own timers stop when the window is closed for a while (macOS pauses it), which would
+    // freeze today's spend in the menu bar. This clock wakes the page to refresh when it is time.
+    let clock = app.handle().clone();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(30));
+        let _ = clock.emit("tick", ());
+    });
     app.run(|_app, _event| {
         // a click on the Dock icon brings the hidden window back
         #[cfg(target_os = "macos")]
